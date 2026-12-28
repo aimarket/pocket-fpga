@@ -174,6 +174,14 @@ export class Runner {
     const logs = b - a <= 300000 ? this.again(a, b) : null, get = v => (logs || this.logs).get(v) || { c: [a], v: [BUSY] };
     return { clock: this.clock, a, b, end: this.cycle, exact: !!logs, rows: this.shown.map(s => ({ name: s.name, w: s.w, e: this.compose(s, get, a, b, px) })) };
   }
+  /** Where that signal changes next after cycle `at` (d > 0), or last before it: the cycle, or null. */
+  jump(name, at, d) {
+    const s = this.shown.find(x => x.name === name), end = this.cycle; if (!s) return null;
+    const list = (logs, a, b) => (b > a ? this.compose(s, v => logs.get(v) || { c: [0], v: [BUSY] }, a, b, b - a) : [a, BUSY]), pick = e => (e.length < 3 ? null : d > 0 ? e[2] : e[e.length - 2]);
+    const kept = d > 0 ? list(this.logs, at, end) : list(this.logs, 0, at); if ((d > 0 ? kept[1] : kept[kept.length - 1]) !== BUSY) return pick(kept);
+    for (let w = 4000; w <= 4e6; w *= 4) { const a = d > 0 ? at : Math.max(0, at - w), b = d > 0 ? Math.min(end, at + w) : at, logs = this.again(a, b); if (!logs) return null; const t = pick(list(logs, a, b)); if (t !== null || (d > 0 ? b === end : a === 0)) return t; }
+    return null;
+  }
   compose(s, get, a, b, px) {
     const live = s.parts.filter(p => p.v !== undefined), base = s.parts.reduce((x, p) => (p.one ? x | 1n << BigInt(p.pos) : x), 0n), ls = live.map(p => get(p.v)), out = [];
     const at = ls.map(l => { let i = 0, j = l.c.length; while (i < j) { const m = (i + j) >> 1; if (l.c[m] <= a) i = m + 1; else j = m; } return i - 1; });

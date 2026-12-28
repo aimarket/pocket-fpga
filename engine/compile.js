@@ -1,7 +1,7 @@
 // The user's Verilog as a running design: Silinx's front end, Yosys at word level, Silinx's compiled engine, and on top
 // of its code a recorder (the waves) and the whole state's save and load (the replay of a moment).
 import { compile, elaborate } from '../../Silinx/core/compile.js';
-import { topCandidates } from '../../Silinx/packages/silinx-hdl/src/elaborate.js';
+import { implRoots, topCandidates } from '../../Silinx/packages/silinx-hdl/src/elaborate.js';
 import { netlistOf, compileNetlist, CompileError } from '../../Silinx/core/compiled-sim.js';
 import { HELPERS, PIECE, SHORT, WIDE } from '../../Silinx/core/compiled-helpers.js';
 import { hdlCheck } from '../../Silinx/core/hdl-check.js';
@@ -11,17 +11,17 @@ const sourcesOf = files => files.map(f => ({ path: f.name, text: f.text, lang: '
 
 /** The files checked: { diags: [{ file, line, severity, message }], top, ports: [{ name, dir, w }], benches: [module…] }. */
 export function check(files) {
-  const sources = sourcesOf(files), diags = [], seen = new Set();
-  for (const f of files) for (const d of hdlCheck({ path: f.name, sources }).diags) {
+  const sources = sourcesOf(files), diags = [], seen = new Set(), lib = compile(sources);
+  const tops = names => names.flatMap(name => { try { const { top } = elaborate(lib, name); return [{ name, file: top.file || lib.modules.get(name.toLowerCase())?.file, ports: top.ports.map(p => ({ name: p.name, dir: p.dir, w: p.sig?.t?.w ?? 1, lsb: Math.min(p.sig?.t?.left ?? 0, p.sig?.t?.right ?? 0) })) }]; } catch { return []; /* its diagnostics say why */ } });
+  // (a test bench is not the design, what it tests may be)
+  const alone = tops(topCandidates(lib)).filter(t => !t.ports.length), withPorts = tops(implRoots(lib, { visible: n => !alone.some(t => t.name === n) })).filter(t => t.ports.length);
+  const top = withPorts.find(t => t.name === 'top') || withPorts[0] || null, benches = alone.map(t => ({ name: t.name, file: t.file }));
+  // (a test bench's file is checked for errors alone: its clock is made by logic)
+  for (const f of files) for (const d of hdlCheck({ path: f.name, sources, lint: !benches.some(b => b.file === f.name) }).diags) {
     const k = `${d.file}:${d.line}:${d.message}`;
     if (!seen.has(k)) { seen.add(k); diags.push({ file: d.file || f.name, line: d.line || 1, severity: d.severity, message: d.message }); }
   }
-  const lib = compile(sources), tops = topCandidates(lib), info = [];
-  for (const name of tops) {
-    try { const { top } = elaborate(lib, name); info.push({ name, file: top.file || lib.modules.get(name.toLowerCase())?.file, ports: top.ports.map(p => ({ name: p.name, dir: p.dir, w: p.sig?.t?.w ?? 1, lsb: Math.min(p.sig?.t?.left ?? 0, p.sig?.t?.right ?? 0) })) }); } catch { /* its diagnostics say why */ }
-  }
-  const withPorts = info.filter(t => t.ports.length), top = withPorts.find(t => t.name === 'top') || withPorts[0] || null;
-  return { diags, top: top?.name || null, ports: top?.ports || [], benches: info.filter(t => !t.ports.length).map(t => ({ name: t.name, file: t.file })) };
+  return { diags, top: top?.name || null, ports: top?.ports || [], benches };
 }
 
 /** The design's word-level netlist (run: Yosys). */

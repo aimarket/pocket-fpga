@@ -4,7 +4,7 @@ const src = n => fs.readFileSync(new URL(n, import.meta.url), 'utf8');
 
 test('knight rider: LEDs in turn, the switch holds, the waves from the log and again', async () => {
   const parts = [0, 1, 2].map(i => ({ id: i + 1, type: 'led', color: 'red' })).concat({ id: 5, type: 'switch' });
-  const r = await bench(src('knight.v'), parts, { '1.A': 'ext[0]', '2.A': 'ext[1]', '3.A': 'ext[2]', '5.Y': 'hold' });
+  const r = await bench(src('../web/samples/knight.v'), parts, { '1.A': 'ext[0]', '2.A': 'ext[1]', '3.A': 'ext[2]', '5.Y': 'hold' });
   assert.deepEqual(r.check.diags, []); assert.deepEqual(r.warnings, []);
   let f = r.run(50); assert.equal(f.l['1.A'], 1); assert.equal(f.l['2.A'], 0); assert.equal(f.l.led0, 1); assert.equal(f.l.led1, 0);
   f = r.run(100); assert.equal(f.l['1.A'], 0); assert.equal(f.l['2.A'], 1);
@@ -69,14 +69,14 @@ test('an OLED on two open wires, a text display, memories and a second clock: re
   r.set('s1', 0, 1); r.run(20); r.set('s1', 0, 0); r.run(30);
   // the last cycles as they ran against the same run again
   const names = ['q', 'wide', 'n', 'nack', 'slow'], live = names.map(n => { const b = r.lean.nets.get(n), s = r.lean.src.get(b?.[0]); if (!s) throw new Error(`${n}: ${b}`); return r.inst.vals()[s[0]]; });
-  const w = r.waves(r.cycle - 50, r.cycle + 1), end = n => w.rows.find(x => x.name === n)?.e.at(-1);
+  const at = r.cycle; r.run(10); const w = r.waves(at - 50, at + 1), end = n => w.rows.find(x => x.name === n)?.e.at(-1);
   assert.equal(end('nack'), 0); assert.equal(end('n'), live[2]); assert.equal(end('slow'), live[4]); assert.equal(end('q'), live[0]); assert.equal(end('wide'), live[1].toString(2).padStart(40, '0'));
   // the slow signals of the whole run: from the record
   const all = r.waves(0, r.cycle), nn = all.rows.find(x => x.name === 'n'); assert.equal(all.exact, false); assert.ok(nn.e.length > 20 && nn.e.length <= 1700);
 });
 
 test('too slow to record: off, then filled in when looked at', async () => {
-  const r = await bench(src('knight.v')); r.run(600); r.speed = 0.5; r.run(10); assert.equal(r.recording, false); assert.equal(r.inst.record, undefined); r.run(1000); r.speed = 1; r.rate = 2e4;
+  const r = await bench(src('../web/samples/knight.v')); r.run(600); r.speed = 0.5; r.run(10); assert.equal(r.recording, false); assert.equal(r.inst.record, undefined); r.run(1000); r.speed = 1; r.rate = 2e4;
   r.look(true); assert.equal(r.recording, true); r.run(200); const e = r.waves(0, r.cycle).rows.find(x => x.name === 'pos').e, at = c => { let v; for (let i = 0; i < e.length && e[i] <= c; i += 2) v = e[i + 1]; return v; };
   assert.equal(at(1000), 0); assert.equal(at(2700000 * 5 + 9), 5); assert.equal(at(2700000 * 10 + 9), null); assert.equal(at(2700000 * 15 + 9), 1); assert.equal(at(2700000 * 17 + 9), 3);
 });
