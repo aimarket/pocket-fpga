@@ -47,8 +47,13 @@ public class Main extends Activity {
     super.onCreate(state);
     PackageInfo p = WebView.getCurrentWebViewPackage();
     String v = p == null ? "0" : p.versionName.split("\\.")[0];
-    if (v.matches("\\d+") && Integer.parseInt(v) < 100) { new AlertDialog.Builder(this).setMessage(R.string.old).setPositiveButton(android.R.string.ok, (d, w) -> finish()).setCancelable(false).show(); return; }
     open();
+    // (the tools' WebAssembly throws its exceptions the new way, exnref: Chromium's since 137)
+    if (v.matches("\\d+") && Integer.parseInt(v) < 137) new AlertDialog.Builder(this).setMessage(getString(R.string.old, v)).setPositiveButton(R.string.update, (d, w) -> store(p)).setNegativeButton(R.string.anyway, null).show();
+  }
+
+  private void store(PackageInfo p) {
+    try { startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse("market://details?id=" + (p == null ? "com.google.android.webview" : p.packageName)))); } catch (RuntimeException e) { Toast.makeText(this, R.string.failed_store, Toast.LENGTH_LONG).show(); }
   }
 
   private void open() {
@@ -66,7 +71,7 @@ public class Main extends Activity {
       @Override public WebResourceResponse shouldInterceptRequest(WebView v, WebResourceRequest r) { return answer(r.getUrl()); }
       @Override public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) { return !HOST.equals(r.getUrl().getHost()); }
       // (the page's process killed for want of memory: opened anew, its projects are kept)
-      @Override public boolean onRenderProcessGone(WebView v, RenderProcessGoneDetail d) { v.destroy(); if (!isFinishing()) { open(); Toast.makeText(Main.this, R.string.again, Toast.LENGTH_LONG).show(); } return true; }
+      @Override public boolean onRenderProcessGone(WebView v, RenderProcessGoneDetail d) { if (v != web) return true; if (!isFinishing()) { open(); Toast.makeText(Main.this, R.string.again, Toast.LENGTH_LONG).show(); } v.destroy(); return true; }
     });
     web.setWebChromeClient(new WebChromeClient() {
       @Override public boolean onConsoleMessage(ConsoleMessage m) { if (m.messageLevel() != ConsoleMessage.MessageLevel.LOG) Log.w("bench", m.message() + " " + m.sourceId() + ":" + m.lineNumber()); return true; }

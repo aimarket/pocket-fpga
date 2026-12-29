@@ -6,7 +6,7 @@ permission at all. For personal use; made on the engines of [Silinx](https://git
 
 ## On the phone
 
-Android 10 or later, with an up-to-date Android System WebView (Play Store). Copy `dist/pocket-fpga-bench.apk` to the phone,
+Android 10 or later, with Android System WebView 137 or later (2025; the Play Store keeps it up to date). Copy `dist/pocket-fpga-bench.apk` to the phone,
 open it, and allow "install unknown apps" when asked. A newer APK installs over the old one and keeps the projects.
 
 - **Code**: checked as you type, with keys made for Verilog (or the phone's own: Menu, Keys). While a design runs, an edit
