@@ -1,5 +1,5 @@
 // What every screen shares: the app's state S, the open project B, the run R, and small helpers. The screens call each other through `app`.
-import { ALLPINS, HEADER, PARTS, assign, bitsOf, legDir } from '../engine/board.js';
+import { FREE, PARTS, assign, bitsOf, legDir } from '../engine/board.js';
 export const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 export const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
 export const app = {};
@@ -23,12 +23,11 @@ export const bitDir = b => B.ports.find(p => bitsOf(p).includes(b))?.dir;
 export const agree = (type, leg, b) => { const d = bitDir(b); return !b || d === 'inout' || d === legDir(type, leg); };
 export const legsAll = () => B.parts.flatMap(p => Object.keys(PARTS[p.type].legs).map(l => ({ p, l, key: `${p.id}.${l}` })));
 export const clock = () => portAt('4');
-export const onBench = pin => HEADER.some(h => h.id === pin);
+export const onBench = pin => FREE.includes(pin);
 export const printed = pin => (pin ? `Pin ${pin}` : 'No pin');
 /** The ports of the code as they are now: the pins follow. */
 export function setPorts(ports) { if (JSON.stringify(ports) === JSON.stringify(B.ports)) return false; B.ports = ports; B.pins = assign(ports, B.pins); return true; }
 export const freeBits = (type, leg) => { const used = new Set(Object.values(B.links)); return allBits().filter(x => agree(type, leg, x.b) && B.pins[x.b] && onBench(B.pins[x.b]) && !used.has(B.pins[x.b])).map(x => x.b); };
-export { ALLPINS };
 
 // ---- kept on the phone
 const K = 'fpga:';

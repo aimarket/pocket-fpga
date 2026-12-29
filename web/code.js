@@ -47,9 +47,9 @@ export const toLine = i => { $('#edwrap').scrollTop = Math.max(0, i * LH - 90); 
 export function seeIn(name) { app.tab('code'); const at = (f, re) => f.text.split('\n').findIndex(q => re.test(q.replace(/\/\/.*/, '')) && !/^\s*(input|output|inout)\b/.test(q)); for (const re of [new RegExp(`\\b${name}\\b[^=]*<?=[^=]`), new RegExp(`\\b${name}\\b`)]) for (const f of B.files) { const i = at(f, re); if (i >= 0) { open(B.files.indexOf(f)); go = i; show(); toLine(i); return; } } }
 /** A port added at the end of the top module's list. */
 export function addPort(dir) {
-  const f = B.files.find(x => new RegExp(`\\bmodule\\s+${B.top || 'top'}\\b`).test(x.text)); if (!f) { app.toast('Write a module first'); return; }
-  const m = new RegExp(`(\\bmodule\\s+${B.top || 'top'}\\b[^;]*?)(\\s*)\\)\\s*;`).exec(f.text); if (!m) return; const base = dir === 'output' ? 'out' : 'in', used = new Set(B.ports.map(p => p.name)); let n = 0; while (used.has(`${base}${n}`)) n++;
-  const head = m[1].replace(/(\s*\/\/[^\n]*)?$/, c => `${B.ports.length ? ',' : ''}${c}`), name = `${base}${n}`; f.text = `${f.text.slice(0, m.index)}${head}\n  ${dir} wire ${name}\n);${f.text.slice(m.index + m[0].length)}`; touch(); app.check(true); app.toast(`${name} added to the code`);
+  const f = B.files.find(x => new RegExp(`\\bmodule\\s+${B.top || 'top'}\\b`).test(x.text)); if (!f) { app.toast('Write a module first'); return null; }
+  const m = new RegExp(`(\\bmodule\\s+${B.top || 'top'}\\b[^;]*?)(\\s*)\\)\\s*;`).exec(f.text); if (!m) return null; const base = dir === 'output' ? 'out' : 'in'; let n = 0; while (new RegExp(`\\b${base}${n}\\b`).test(f.text)) n++;
+  const head = m[1].replace(/(\s*\/\/[^\n]*)?$/, c => `${B.ports.length ? ',' : ''}${c}`), name = `${base}${n}`; f.text = `${f.text.slice(0, m.index)}${head}\n  ${dir} wire ${name}\n);${f.text.slice(m.index + m[0].length)}`; touch(); app.toast(`${name} added to the code`); return name;
 }
 
 // ---- typing

@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="app">FPGA bench</string>
+  <string name="saved">Saved to Downloads</string>
+  <string name="failed">The file could not be written</string>
+  <string name="again">The phone ran short of memory. Your ideas are kept.</string>
+  <color name="mat">#1b63b3</color>
+  <style name="App" parent="@android:style/Theme.DeviceDefault.DayNight">
+    <item name="android:windowNoTitle">true</item>
+    <item name="android:windowActionBar">false</item>
+    <item name="android:windowBackground">@color/mat</item>
+    <item name="android:statusBarColor">@color/mat</item>
+  </style>
+</resources>

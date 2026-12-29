@@ -61,7 +61,7 @@ const view = () => { W.len = Math.min(Math.max(end(), 100) * 1.2 + 10, Math.max(
 export function enter() { if (W.kind === 'run' && R.info) app.engine('look', { on: true }).then(ask, () => {}); draw(); }
 export const leave = () => { if (R.info) app.engine('look', { on: false }).catch(() => {}); };
 export function fresh(kind) { W.kind = kind; W.row = 0; sy = 0; if (kind === 'run') { W.follow = true; W.d = null; W.t0 = 0; W.cur = 0; W.len = 54e6; } else { W.follow = false; W.t0 = 0; W.len = end() * 1.02; W.cur = 0; } if (S.tab === 'waves') draw(); }
-export const kind = () => W.kind;
+export const state = () => W;
 export function zoom(f, t = W.cur) { if (t < W.t0 || t > W.t0 + W.len) t = W.t0 + W.len / 2; const q = (t - W.t0) / W.len; W.follow = false; W.len *= f; W.len = Math.max(W.kind === 'run' ? 3 : 100, W.len); W.t0 = t - q * W.len; if (W.kind === 'run' && W.len < 100 / 3) app.done('wave'); view(); }
 export async function jump(d) {
   const r = rows()[W.row]; if (!r) return; W.follow = false; let t = null;

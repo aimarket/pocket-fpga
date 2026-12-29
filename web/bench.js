@@ -1,7 +1,7 @@
 // The bench: the board over an upright breadboard, moved and zoomed by the compositor (a CSS transform of a still picture), wired by finger.
 import { $, $$, B, COL, R, S, agree, allBits, app, bitDir, buzz, clock, esc, freeBits, legsAll, lower, onBench, portAt, printed, sigOf, title, touch } from './state.js';
 import { FREE, HEADER, ONBOARD, PARTS, baseOf, bitsOf, legDir } from '../engine/board.js';
-import { RP, box, collect, keyBox, lights, partSvg, segPoly } from './parts.js';
+import { RP, box, collect, glow, keyBox, lights, partSvg, segPoly } from './parts.js';
 
 // ---- geometry (390 units wide)
 const BX = 10, BY = 66, BS = 370 / 806, GY = BY + 340 * BS + 60, ROWS = 44, H = GY + 60 + (ROWS - 1) * RP + 40;
@@ -27,8 +27,8 @@ function still() {
    ${Array.from({ length: ROWS }, (_, i) => (i % 5 === 4 || !i ? `<text x="195" y="${rowY(i + 1) + 4}" font-size="11" text-anchor="middle" fill="#6b6a64">${i + 1}</text>` : '')).join('')}
    <path d="${roundPath([[vx, vy], [vx, GY - 6], [335, GY - 6], [335, rowY(1)]])}" stroke="#d9251d" stroke-width="3.6"/><path d="${roundPath([[gx, gy], [gx, GY - 14], [357, GY - 14], [357, rowY(1)]])}" stroke="#16181a" stroke-width="3.6"/>
    <path d="M33 ${rowY(ROWS)}V${rowY(ROWS) + 24}H357V${rowY(ROWS)}" stroke="#16181a" stroke-width="3.2"/><path d="M55 ${rowY(ROWS)}V${rowY(ROWS) + 16}H335V${rowY(ROWS)}" stroke="#d9251d" stroke-width="3.2"/>
-   ${[0, 1, 2, 3, 4, 5].map(i => { const x = BX + (145 + i * 19.8) * BS, y = BY + 282 * BS; return `<g data-lv="led${i}" style="color:#ffb02e"><circle class="led-g" cx="${x}" cy="${y}" r="13" fill="url(#glow)"/><rect class="lit" x="${x - 2.6}" y="${y - 4}" width="5.2" height="8" rx="1" style="fill:#ffb02e"/></g>`; }).join('')}
-   <circle class="led-g" data-ws="1" cx="${BX + 403 * BS}" cy="${BY + 206 * BS}" r="22" fill="url(#glow)"/><g id="obtn"></g>`;
+   ${[0, 1, 2, 3, 4, 5].map(i => { const x = BX + (145 + i * 19.8) * BS, y = BY + 282 * BS; return `<g data-lv="led${i}">${glow(`led${i}`, x, y, 13, '#ffb02e')}<rect class="lit" x="${x - 2.6}" y="${y - 4}" width="5.2" height="8" rx="1" style="fill:#ffb02e"/></g>`; }).join('')}
+   ${glow('ws', BX + 404.5 * BS, BY + 95.5 * BS, 22, '#fff', 'data-ws="1"')}<g id="obtn"></g>`;
 }
 let sel = null, drag = null;
 export const selected = () => sel, unselect = () => { sel = null; };
@@ -106,7 +106,7 @@ function wireTo() {
   const m = 2.3 / Math.max(1, V.k * 0.8), cx = Math.min(cw - 74, Math.max(74, sx)), cy = sy > 210 ? sy - 118 : sy + 128, fx = e[0] * z + V.x, fy = e[1] * z + V.y;
   for (const s of ['#lcc', '#lbg', '#lring']) { $(s).setAttribute('cx', cx); $(s).setAttribute('cy', cy); }
   $('#lgo').setAttribute('transform', `translate(${cx + m * (V.x - fx)} ${cy + m * (V.y - fy)}) scale(${m * z})`); $('#ldrag').innerHTML = line;
-  const txt = !hit ? (drag.pin ? 'Slide to a part' : 'Slide to a pin') : hit.pin ? `Pin ${hit.pin.g}${port ? `  ${port}` : ''}` : title(hit.leg.p) + (Object.keys(PARTS[hit.leg.p.type].legs).length > 1 ? ` ${hit.leg.l}` : ''), w = txt.length * 8.4 + 24, ty = sy > 210 ? cy - 86 : cy + 82;
+  const txt = !hit ? (drag.pin ? 'Slide to a part' : 'Slide to a pin') : hit.pin ? `Pin ${hit.pin.g}${port ? `  ${port}` : ''}` : title(hit.leg.p) + (Object.keys(PARTS[hit.leg.p.type].legs).length > 1 ? ` ${hit.leg.l}` : ''), w = txt.length * 8.4 + 24, ty = cy > 108 && sy > 210 ? cy - 86 : cy + 82;
   $('#lt').textContent = txt; $('#lt').setAttribute('x', Math.min(cw - w / 2 - 4, Math.max(w / 2 + 4, cx))); $('#lt').setAttribute('y', ty + 5); $('#ltb').setAttribute('x', Math.min(cw - w - 4, Math.max(4, cx - w / 2))); $('#ltb').setAttribute('y', ty - 15); $('#ltb').setAttribute('width', w);
 }
 function moveTo(sx, sy) {
@@ -220,4 +220,4 @@ export function peek() {
   const k = $('#peek'); k.hidden = !R.on; if (!R.on) return; const seven = B.parts.find(p => p.type === 'seg7'), P = segPoly(3, 2, 18, 34, 4), four = B.parts.find(p => p.type === 'seg4'), dig = (key, x) => Object.keys(P).map(l => `<path class="lit" d="${P[l]}" transform="translate(${x} 0)" data-lv="${key}${l}"/>`).join('');
   k.innerHTML = `<div class="dots">${[0, 1, 2, 3, 4, 5].map(i => `<i class="sq" data-lv="led${i}" style="--c:#ffb02e"></i>`).join('')}</div><div class="dots">${lights()}</div>${seven ? `<svg viewBox="0 0 26 40">${dig(`${seven.id}.`, 0)}</svg>` : ''}${four ? `<svg viewBox="0 0 104 40" data-x="4" style="width:94px">${[0, 1, 2, 3].map(i => dig(`${four.id}.D${i + 1}.`, i * 26)).join('')}</svg>` : ''}<div class="gap"></div>${['s1', 's2'].filter(x => portAt(x === 's1' ? '88' : '87')).map(x => `<button data-hold="${x}">${x.toUpperCase()}</button>`).join('')}`; collect();
 }
-export const boot = () => still();
+export const boot = () => still(), pinAt = id => { const r = cv.getBoundingClientRect(), [x, y] = XY[id]; return [r.left + V.x + x * Z(), r.top + V.y + y * Z()]; };

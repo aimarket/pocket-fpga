@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Pocket FPGA bench</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,interactive-widget=resizes-content,viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self' blob: data:; script-src 'self' 'unsafe-eval' 'wasm-unsafe-eval' blob:; style-src 'self' 'unsafe-inline'; worker-src 'self' blob:">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<div id="phone">
+  <header>
+    <button id="proj" data-act="projects"><b id="pname"></b><svg viewBox="0 0 16 16"><path d="M4 6l4 4 4-4"/></svg></button>
+    <button id="pill" data-act="problem"></button>
+    <button class="ico" data-act="undo" id="undo" aria-label="Undo"><svg viewBox="0 0 24 24"><path d="M8 5L4 9l4 4M4 9h10a6 6 0 010 12h-3"/></svg></button>
+    <button class="ico" data-act="menu" aria-label="Menu"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+  </header>
+  <main>
+    <section id="code" hidden>
+      <div id="files"></div>
+      <div id="edwrap"><div id="ed"><div id="nums" aria-hidden="true"></div><div id="layer"><div id="hl" aria-hidden="true"></div><textarea id="src" aria-label="Verilog source" inputmode="none" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" wrap="off"></textarea></div></div></div>
+      <div id="errbar" hidden></div>
+      <div id="peek" hidden></div>
+    </section>
+    <section id="bench">
+      <div id="cv" role="application" aria-label="Breadboard bench with the Tang Nano 20K">
+        <svg id="world">
+          <defs id="pats"></defs>
+          <g id="worldg"><g id="fixed"></g><g id="gres"></g><g id="gparts"></g><g id="gwires"></g><g id="gpins"></g><g id="glegs"></g></g>
+        </svg>
+        <svg id="over"><defs><clipPath id="lc"><circle id="lcc" r="64"/></clipPath></defs><g id="gdrag"></g>
+          <g id="loupe" hidden><circle id="lbg" r="66"/><g clip-path="url(#lc)"><g id="lgo"><use id="luse"/><g id="ldrag"></g></g></g><circle id="lring" r="64"/><rect id="ltb" rx="9" height="30"/><text id="lt" text-anchor="middle"></text></g>
+        </svg>
+      </div>
+      <div id="pinlist" hidden></div>
+      <div id="seg"><button data-act="view" data-v="bench">Bench</button><button data-act="view" data-v="pins">Pins</button></div>
+      <button id="fit" class="float" data-act="fit" aria-label="Fit to screen"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
+      <div id="low"><button id="add" data-act="parts"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>Part</button><div id="selbar" hidden></div><div id="deck" hidden></div></div>
+    </section>
+    <section id="waves" hidden>
+      <div id="wtop"><button data-act="wprev" aria-label="Previous change"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><div id="wt"></div><button data-act="wnext" aria-label="Next change"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button><button data-act="wout" aria-label="Zoom out"><svg viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button><button data-act="win" aria-label="Zoom in"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button></div>
+      <canvas id="wv" aria-label="Waveforms"></canvas>
+      <div id="wempty"><b>No waves yet</b>Press Run: every signal is recorded, and you can look at any moment down to one clock tick.</div>
+      <div id="wbot"><button data-act="wtick">One tick</button><button data-act="wall">All</button><button data-act="signals">Signals</button><button data-act="wlive" id="wlive">Live</button></div>
+    </section>
+    <section id="build" hidden></section>
+  </main>
+  <div id="kb" hidden></div>
+  <nav>
+    <button data-act="tab" data-t="code"><svg viewBox="0 0 24 24"><path d="M8 7l-5 5 5 5M16 7l5 5-5 5"/></svg>Code</button>
+    <button data-act="tab" data-t="bench"><svg viewBox="0 0 24 24"><path d="M3 8h18v9H3zM7 8V5M12 8V5M17 8V5M7 20v-3M12 20v-3M17 20v-3"/></svg>Bench</button>
+    <button data-act="run" id="run"><i></i><span>Run</span></button>
+    <button data-act="tab" data-t="waves"><svg viewBox="0 0 24 24"><path d="M2 17h5V7h6v10h5V7h4"/></svg>Waves</button>
+    <button data-act="tab" data-t="build"><svg viewBox="0 0 24 24"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9zM4 7.5l8 4.5 8-4.5M12 12v9"/></svg>Build</button>
+  </nav>
+  <div id="shade" data-act="close" hidden></div>
+  <div id="sheet" role="dialog" aria-modal="true" hidden></div>
+  <div id="toast" role="status"></div>
+  <input id="pickfile" type="file" multiple hidden>
+</div>
+<script type="module" src="app.js"></script>
+</body>
+</html>
