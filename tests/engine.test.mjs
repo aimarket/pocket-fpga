@@ -81,6 +81,9 @@ test('too slow to record: off, then filled in when looked at', async () => {
   assert.equal(at(1000), 0); assert.equal(at(2700000 * 5 + 9), 5); assert.equal(at(2700000 * 10 + 9), null); assert.equal(at(2700000 * 15 + 9), 1); assert.equal(at(2700000 * 17 + 9), 3);
 });
 
-test('what cannot run says why', async () => {
-  await assert.rejects(bench('module top(input clk, output a); wire p; rPLL u(.CLKIN(clk), .CLKOUT(p)); assign a = p; endmodule'), /rPLL/i);
+test('a PLL runs at its rate; what cannot run says why', async () => {
+  const r = await bench(`module top(input clk, output reg [7:0] q); wire p; rPLL #(.FCLKIN("27"), .DEVICE("GW2AR-18C"), .IDIV_SEL(0), .FBDIV_SEL(3), .ODIV_SEL(8)) u(.CLKIN(clk), .CLKOUT(p), .RESET(1'b0), .RESET_P(1'b0), .CLKFB(1'b0), .FBDSEL(6'b0), .IDSEL(6'b0), .ODSEL(6'b0), .PSDA(4'b0), .DUTYDA(4'b0), .FDLY(4'b0));
+    reg [24:0] n = 0; initial q = 0; always @(posedge p) begin n <= n + 1; if (n == 9999) q <= q + 1; end endmodule`, [], {}, { signals: ['n', 'q'] });
+  assert.deepEqual(r.check.diags, []); r.run(20); const w = r.waves(r.cycle - 10, r.cycle), n = w.rows.find(x => x.name === 'n').e.filter((_, i) => i & 1); assert.ok(n.slice(1).every((v, i) => v - n[i] === 4), n.join()); const t = r.jump('q', 0, 1); assert.ok(Math.abs(t - 2500) < 20, t);
+  await assert.rejects(bench('module top(input clk, output q); wire k; OSC u(.OSCOUT(k)); assign q = k; endmodule'), /no model of OSC/);
 });

@@ -4,6 +4,7 @@
   <string name="saved">Saved to Downloads</string>
   <string name="failed">The file could not be written</string>
   <string name="again">The phone ran short of memory. Your ideas are kept.</string>
+  <string name="old">Android System WebView on this phone is too old for this app. Update it in the Play Store, then open the app again.</string>
   <color name="mat">#1b63b3</color>
   <style name="App" parent="@android:style/Theme.DeviceDefault.DayNight">
     <item name="android:windowNoTitle">true</item>

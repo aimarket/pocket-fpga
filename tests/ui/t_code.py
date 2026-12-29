@@ -23,5 +23,5 @@ with app() as a:
     # files: one more, its module used, renamed, deleted; a test bench run from its file
     a.ev("goBack()"); a.sample('bench'); a.tap('[data-t=code]'); a.tap('[data-act=file][data-v="1"]'); a.ms(150); a.shot('c5'); assert g.locator('#run span').text_content() == 'Test'; a.tap('#run'); a.wait("document.querySelector('#sheet').textContent.includes('All right')"); a.shot('c6'); a.ms(350); a.tap('[data-act=testwaves]'); a.ms(250); a.shot('c7')
     a.tap('[data-t=code]'); a.tap('[data-act=newfile]'); a.ms(350); g.locator('#askq').fill('adder'); a.tap('#askf button'); a.ms(300); assert a.ev("fpga.B.files.map(f=>f.name)") == ['counter.v', 'counter_tb.v', 'adder.v']; assert err() == [], err(); a.shot('c8')
-    a.tap('[data-act=file][data-v="2"]'); a.ms(350); a.tap('[data-act=fdel]'); a.ms(100); assert a.ev("fpga.B.files.length") == 2
+    a.tap('[data-act=file][data-v="2"]'); a.ms(350); a.tap('[data-act=totop]'); a.wait("fpga.B.top === 'adder'"); a.ms(100); assert a.ev("Object.keys(fpga.B.pins).join()") == 'clk'; a.tap('[data-act=file][data-v="2"]'); a.ms(350); a.tap('[data-act=fdel]'); a.ms(100); assert a.ev("fpga.B.files.length") == 2
 print('code ok')

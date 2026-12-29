@@ -1,10 +1,11 @@
 // A test bench run by Silinx's event-driven simulator: its messages and its waves (in ps).
 import { compile, elaborate } from '../../Silinx/core/compile.js';
+import { withPrimitives } from './compile.js';
 import { Simulator } from '../../Silinx/packages/silinx-hdl/src/simulator.js';
 import * as V from '../../Silinx/packages/silinx-hdl/src/values.js';
 
 export function runTest(files, top, { wall = 8000 } = {}) {
-  const lib = compile(files.map(f => ({ path: f.name, text: f.text, lang: 'verilog', role: 'design' }))), design = elaborate(lib, top), bad = [...lib.errors, ...design.diags].find(d => d.severity === 'error');
+  const lib = compile(withPrimitives(files)), design = elaborate(lib, top), bad = [...lib.errors, ...design.diags].find(d => d.severity === 'error');
   if (bad) throw new Error(`Line ${bad.line}: ${bad.message}`);
   const sim = new Simulator(design, { maxWaveEvents: 400000 }), t0 = performance.now(); let stopped = null;
   while (!sim.finished) { const before = sim.now; sim.run(sim.now + 1e6, { maxSteps: 2e5 }); if (sim.nextEventTime() == null) break; if (performance.now() - t0 > wall) { stopped = `Stopped after ${wall / 1000} s: no $finish yet`; break; } if (sim.now === before && sim.nextEventTime() > before + 1e6) sim.run(sim.nextEventTime()); }

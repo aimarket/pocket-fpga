@@ -11,7 +11,7 @@ let run = null;
 const info = () => ({ clock: run.clock, warnings: run.warnings, signals: run.signals.map(s => ({ name: s.name, w: s.w })), shown: run.shown.map(s => s.name) });
 const DO = {
   yosys: ({ port }) => connect(port),
-  check: ({ files }) => check(files),
+  check: ({ files, prefer }) => check(files, prefer),
   start: async ({ design, bench }) => { run = null; run = await Runner.start(design, bench, yosys); return info(); },
   wire: ({ bench }) => { run?.wire(bench); return run && info(); },
   tick: ({ dt, waves }) => { if (!run) return null; const f = run.tick(dt); if (waves) f.waves = run.waves(waves.len ? run.cycle - waves.len : waves.a, waves.len ? run.cycle : waves.b, waves.px); return f; },

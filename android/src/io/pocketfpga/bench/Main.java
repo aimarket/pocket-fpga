@@ -1,9 +1,11 @@
 package io.pocketfpga.bench;
 
 import android.app.Activity;
+import android.app.AlertDialog;
 import android.content.ClipData;
 import android.content.ContentValues;
 import android.content.Intent;
+import android.content.pm.PackageInfo;
 import android.net.Uri;
 import android.os.Bundle;
 import android.provider.MediaStore;
@@ -43,6 +45,9 @@ public class Main extends Activity {
 
   @Override protected void onCreate(Bundle state) {
     super.onCreate(state);
+    PackageInfo p = WebView.getCurrentWebViewPackage();
+    String v = p == null ? "0" : p.versionName.split("\\.")[0];
+    if (v.matches("\\d+") && Integer.parseInt(v) < 100) { new AlertDialog.Builder(this).setMessage(R.string.old).setPositiveButton(android.R.string.ok, (d, w) -> finish()).setCancelable(false).show(); return; }
     open();
   }
 
@@ -98,9 +103,9 @@ public class Main extends Activity {
     picked = null;
   }
 
-  @Override public void onBackPressed() { web.evaluateJavascript("goBack()", v -> { if (!"true".equals(v)) moveTaskToBack(true); }); }
-  @Override protected void onPause() { super.onPause(); web.onPause(); }
-  @Override protected void onResume() { super.onResume(); web.onResume(); }
+  @Override public void onBackPressed() { if (web == null) super.onBackPressed(); else web.evaluateJavascript("goBack()", v -> { if (!"true".equals(v)) moveTaskToBack(true); }); }
+  @Override protected void onPause() { super.onPause(); if (web != null) web.onPause(); }
+  @Override protected void onResume() { super.onResume(); if (web != null) web.onResume(); }
 
   /** What the page asks of the phone (web/main.js, web/make.js); on a thread of its own. */
   class Phone {
