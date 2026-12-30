@@ -39,6 +39,12 @@ Asked: no more parts for now, but a structure that takes more parts, boards, lan
   they are (made for a mouse and a wide screen: each part here is drawn for a thumb). Its chip models are used (`core/circuit-*.js`).
 - Kept as it was: every saved project, the pins given, the look, the speed.
 
+## Files and folders (30 December 2026)
+Asked: "i would like the file and folders", in the code tab, behind a button left of the first tab, sliding in from the left. No screen of its own.
+- **Chosen: the path in the file's name**, as Silinx has it. Projects saved before open as they are, and the engine needed no change.
+- Not chosen: a separate tree of folders beside the files (two things to keep in step), and dragging files about (easy to do by mistake with a thumb:
+  the dots have Move).
+
 ## The builder's calls (not asked, the user was away)
 Name and look as the mockup; app id `io.pocketfpga.bench`; Android 10 or later; signed with a key made for it and kept
 outside git; AGPL-3.0 as Silinx, not published anywhere.

@@ -25,7 +25,7 @@ nav button svg{width:24px;height:24px}nav button.on{color:var(--on)}
 #run i{width:0;height:0;border:solid transparent;border-width:10px 0 10px 16px;border-left-color:currentColor;margin-left:4px}
 #run.stop{background:var(--redbg);color:#fff}#run.busy{opacity:.6}#run.stop i{border:0;width:18px;height:18px;margin:0;background:#fff;border-radius:3px}
 /* code */
-#files{display:flex;flex:none;overflow-x:auto;scrollbar-width:none;border-bottom:1px solid var(--line)}#files button{flex:none;height:42px;padding:0 14px;font:600 15px Inconsolata,monospace;color:var(--dim);border-bottom:3px solid transparent}#files .on{color:var(--ink);border-color:var(--on)}#files button:last-child{font-size:19px;padding:0 18px}.typing #files{display:none}
+#files{display:flex;flex:none;overflow-x:auto;scrollbar-width:none;border-bottom:1px solid var(--line)}#files button{flex:none;height:42px;padding:0 14px;font:600 15px Inconsolata,monospace;color:var(--dim);border-bottom:3px solid transparent}#files .on{color:var(--ink);border-color:var(--on)}#files button:last-child{padding:0 15px;display:grid;place-items:center}#files button:last-child svg{width:22px}.typing #files{display:none}
 #edwrap{flex:1;overflow:auto;overscroll-behavior:contain}
 #ed{display:flex;min-height:100%;min-width:max-content;font:500 16px/24px Inconsolata,ui-monospace,monospace;font-stretch:88%;padding:8px 0 90px}
 #nums{position:sticky;left:0;z-index:1;width:32px;padding-right:7px;text-align:right;color:var(--com);background:var(--bg);white-space:pre;flex:none;font-size:14px}
@@ -54,6 +54,13 @@ nav button svg{width:24px;height:24px}nav button.on{color:var(--on)}
 .row{display:flex;justify-content:center;gap:5px;padding:4px 4px}
 .row button{flex:1 1 0;height:42px;border-radius:7px;background:var(--bg);font-size:20px;font-weight:500;box-shadow:0 1px 0 var(--line);touch-action:none}
 .row button:active,.sym button:active{background:var(--line)}.row .w{flex:1.5 1 0;font-size:15px;font-weight:600;background:light-dark(#dfe2e6,#2d363f);display:grid;place-items:center}.row .w svg{width:20px}.row .sp{flex:5 1 0;font-size:14px;color:var(--dim)}.row.mid{padding-inline:20px}
+#files{scroll-padding-left:52px}#files #folders{position:sticky;left:0;z-index:1;width:48px;padding:0;display:grid;place-items:center;background:var(--bg)}#folders svg{width:22px}#folders[aria-expanded=true]{color:var(--on)}
+#tree,#treeshade{position:absolute;top:43px;bottom:0;left:0;z-index:1}#treeshade{right:0;background:#0007;opacity:0;pointer-events:none;transition:opacity .2s}.tree #treeshade{opacity:1;pointer-events:auto}
+#tree{width:min(84%,330px);display:flex;flex-direction:column;background:var(--bg);box-shadow:3px 0 14px #0003;transform:translateX(-100%);visibility:hidden;transition:transform .2s ease-out,visibility 0s .2s}.tree #tree{transform:none;visibility:visible;transition:transform .2s ease-out}
+#trees{flex:1;overflow:auto;overscroll-behavior:contain;padding:6px 0}#tree .btns{padding:10px 10px 20px;border-top:1px solid var(--line)}
+.tr{display:flex;align-items:center}.tr button{height:46px}.tr button:first-child{flex:1;display:flex;align-items:center;gap:8px;padding-left:calc(14px + var(--d)*20px);text-align:left;font:600 16px Inconsolata,monospace}.tr span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.tr button:last-child{flex:none;width:46px;display:grid;place-items:center;color:var(--dim)}
+.tr svg{width:20px;flex:none;color:var(--dim)}.tr .v{width:14px;margin-right:-2px;transition:transform .12s}.tr.off .v{transform:rotate(-90deg)}.tr button[data-act=file]{padding-left:calc(34px + var(--d)*20px)}.tr.on{background:var(--soft)}.tr.on span{color:var(--on)}.tr.bad span{color:var(--red)}
+#trees p{margin:0;padding:8px 0 12px calc(62px + var(--d)*20px);margin-left:-20px;color:var(--dim);font-size:14px}
 /* bench */
 #cv{position:relative;flex:1;width:100%;overflow:hidden;touch-action:none;background:var(--mat)}
 #cv svg{position:absolute;left:0;top:0;stroke:none;display:block}#world{transform-origin:0 0;overflow:visible}#world.moving{will-change:transform}#over{width:100%;height:100%;pointer-events:none}

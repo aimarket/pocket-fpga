@@ -2,8 +2,9 @@
 import { $, B, R, S, app, buzz, esc, touch } from './state.js';
 import { langOf } from '../languages/index.js';
 import { peek } from './bench.js';
+import { label } from './paths.js';
 const src = $('#src'), LH = 24;
-let cur = 0, lines = [], html = [], inC = [], go = -1, shift = false, num = false, past = [], ahead = [], typing = false;
+let cur = 0, lines = [], html = [], inC = [], go = -1, shift = false, num = false, past = [], ahead = [], held = null, typing = false;
 export const errs = () => B.diags || [];
 const errors = () => errs().filter(d => d.severity === 'error');
 export const file = () => B.files[cur] || B.files[0], lang = () => langOf(file().name);
@@ -27,9 +28,9 @@ const caretLine = () => src.value.slice(0, src.selectionStart).split('\n').lengt
 /** The text changed: kept, coloured, checked. */
 function edited() { file().text = src.value; go = -1; show(); touch(); suggest(); chromeCode(); app.check(); }
 /** The open file on the screen (n: another one). */
-export function open(n = cur) { cur = Math.min(n, B.files.length - 1); lines = []; html = []; inC = []; $('#hl').innerHTML = ''; past = []; ahead = []; src.value = file().text; show(); tabs(); chromeCode(); app.chrome(); }
-export function diagnosed() { if (S.tab === 'code') show(); chromeCode(); }
-function tabs() { const t = $('#files'); t.innerHTML = B.files.map((f, i) => `<button data-act="file" data-v="${i}" class="${i === cur ? 'on' : ''}">${esc(f.name)}</button>`).join('') + '<button data-act="newfile" aria-label="Add a file">＋</button>'; t.querySelector('.on')?.scrollIntoView({ inline: 'nearest', block: 'nearest' }); }
+export function open(n = cur) { cur = Math.min(n, B.files.length - 1); lines = []; html = []; inC = []; $('#hl').innerHTML = ''; const f = file(); if (f !== held || src.value !== f.text) { past = []; ahead = []; } held = f; src.value = f.text; show(); tabs(); chromeCode(); app.chrome(); }
+export function diagnosed() { if (S.tab === 'code') show(); chromeCode(); app.tree(); }
+function tabs() { const t = $('#files'); t.innerHTML = `<button id="folders" data-act="tree" aria-label="Files and folders" aria-expanded="${$('#code').classList.contains('tree')}"><svg viewBox="0 0 24 24"><path d="M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2z"/></svg></button>` + B.files.map((f, i) => `<button data-act="file" data-v="${i}" class="${i === cur ? 'on' : ''}">${esc(label(B, f.name))}</button>`).join('') + '<button data-act="newfile" aria-label="Add a file"><svg viewBox="0 0 24 24"><path d="M12 6v12M6 12h12"/></svg></button>'; t.querySelector('.on')?.scrollIntoView({ inline: 'nearest', block: 'nearest' }); }
 
 // A missing ; shows up where the next word stands: found on the line it belongs to.
 function fixOf(d) {
@@ -39,7 +40,7 @@ function fixOf(d) {
 export function fix() { const x = fixOf(errors()[0]); if (!x) return; const n = B.files.indexOf(x.file); if (n !== cur) open(n); remember(); const ls = src.value.split('\n'); ls[x.i] = ls[x.i].replace(new RegExp(`(\\s*${lang().comment.source})?$`), m => `;${m}`); src.value = ls.join('\n'); edited(); buzz(10); }
 export function chromeCode() {
   const d = errors()[0], bar = $('#errbar'), x = fixOf(d), line = x ? x.i + 1 : d?.line, here = d?.file === file().name; bar.hidden = !d || (typing && here && Math.abs(caretLine() - line + 1) <= 1);
-  if (d) bar.innerHTML = `<span>${here ? '' : `${esc(d.file)}, `}Line ${line}: ${esc(x ? 'a ; is missing at the end' : d.message)}</span>${x ? '<button data-act="fix">Fix it</button>' : '<button data-act="problem">Show</button>'}`;
+  if (d) bar.innerHTML = `<span>${here ? '' : `${esc(label(B, d.file))}, `}Line ${line}: ${esc(x ? 'a ; is missing at the end' : d.message)}</span>${x ? '<button data-act="fix">Fix it</button>' : '<button data-act="problem">Show</button>'}`;
   const g = $('.sug .go'); if (g) { g.classList.toggle('stop', R.on); g.innerHTML = R.on ? '<svg viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="1"/></svg>' : '<svg viewBox="0 0 24 24"><path d="M8 5l11 7-11 7z"/></svg>'; }
 }
 export function problem() { const d = errors()[0] || errs()[0]; if (!d) { app.toast('No problems found'); return; } if (S.tab !== 'code') app.tab('code'); const n = B.files.findIndex(f => f.name === d.file); if (n >= 0 && n !== cur) open(n); toLine(d.line - 1); if (d.severity !== 'error') app.toast(d.message); }
