@@ -8,5 +8,6 @@ with app(slow=5, scale=3) as a:
     for i in range(50): a.touch('touchMove', (200, 600 - (i if i < 25 else 50 - i) * 12)); a.ms(14)
     a.touch('touchEnd'); a.wait('globalThis.m'); r = a.ev('m'); print('moved while it runs', r); assert r['fps'] > 20, r
     a.sample('pong'); a.run(); a.ms(600); print('the monitor', a.ev(FPS, 1200), 'speed', a.ev("fpga.R.f.speed.toFixed(2)"))
+    a.sample('breathe'); a.run(); a.ms(500); a.g.touchscreen.tap(*a.at('[data-cv="1"]')); a.ms(500); r = a.ev(FPS, 1200); print('the oscilloscope, large', r, 'speed', a.ev("fpga.R.f.speed.toFixed(2)")); assert a.g.locator('#scope').is_visible() and r['fps'] > 25, r
     a.sample('knight'); a.tap('[data-t=code]'); a.ms(300); print('a key', a.ev("(()=>{const e=document.querySelector('#src');e.focus();e.setSelectionRange(300,300);const t=[];for(let i=0;i<10;i++){const s=performance.now();e.setRangeText('x',e.selectionStart,e.selectionEnd,'end');e.dispatchEvent(new Event('input'));document.querySelector('#hl').offsetHeight;t.push(performance.now()-s)}return Math.round(t.sort((a,b)=>a-b)[5])})()"), 'ms')
 print('slow ok')

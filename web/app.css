@@ -82,6 +82,12 @@ nav button svg{width:24px;height:24px}nav button.on{color:var(--on)}
 .li{display:flex;align-items:center;gap:10px;width:100%;min-height:54px;text-align:left;border-bottom:1px solid var(--line);padding:4px 2px}
 .li code,.chip code{font:700 17px Inconsolata,monospace}.li>span{flex:1}.li small{display:block;color:var(--dim);font-size:14px}.li em{font-style:normal;font-weight:600;color:var(--dim)}.li .use{color:var(--ink);background:var(--soft);border-radius:9px;padding:8px 12px;white-space:nowrap}.li .bad{color:var(--red)}
 .li .grow{flex:1;text-align:left;min-height:54px}.li .grow small{font-weight:500}.li b{display:block;font-size:17px;font-weight:600}.li.red{color:var(--red)}.tick{width:24px;height:24px;border-radius:7px;border:2.5px solid var(--line);flex:none}.tick.on{background:var(--on);border-color:var(--on)}
+.probe{fill:#fff;stroke-width:3.5}
+#scope{position:relative;width:100%;background:#151d25;color:#fff;box-shadow:0 -3px 14px #0005}#scope+#deck{box-shadow:none}
+#scope .hd{display:flex;align-items:center;height:44px;padding-left:12px}#sch{flex:1;display:flex;gap:14px;font-size:14px;line-height:1.15;white-space:nowrap;overflow:hidden}#sch span{overflow:hidden;text-overflow:ellipsis}#sch b{display:block;font:700 15px Inconsolata,monospace}#scope .hd button{width:46px;height:44px;display:grid;place-items:center;flex:none}#scope .hd svg{width:22px}
+#sc{display:block;width:100%;height:150px;touch-action:none}
+#scope:has(+#deck[hidden]) .kn{padding-bottom:24px}
+.kn{display:grid;grid-template-columns:44px 1.15fr 44px 1.2fr 1fr;gap:6px;padding:8px 10px 10px}.kn button{height:48px;border-radius:12px;background:#ffffff1f;font-weight:700;font-size:16px;line-height:1.1;white-space:nowrap}.kn small{display:block;font-size:12.5px;font-weight:500;color:#c3ccd4}.kn #sca{background:#fff;color:#0f151b}#sca small{color:#525c66}
 .wiring>#seg,.wiring>#fit,.wiring>#low{opacity:0;pointer-events:none}
 /* waves */
 #wtop{display:flex;align-items:center;height:54px;border-bottom:1px solid var(--line);padding:0 4px;flex:none}#wtop button{width:46px;height:46px;display:grid;place-items:center}#wtop svg{width:22px}#wt{flex:1;text-align:center;font-weight:600;font-size:15px;line-height:1.2}#wt small{display:block;color:var(--dim);font-size:13px;font-weight:500}

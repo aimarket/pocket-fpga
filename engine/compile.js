@@ -67,13 +67,25 @@ function maxBit(mod) { let m = 2; const see = b => { if (typeof b === 'number' &
 
 /** The netlist compiled: { model }, its code's state saved and loaded whole (inst.snap(), inst.load()); with `watch`, the parts'
  *  levels, pairs, pins and screen (compileNetlist's), and `tracks` ([variable index…]) recorded: every change of each, up to
- *  a budget between two takes. */
-export function build(json, top, { watch = null, tracks = [] } = {}) {
-  const pins = watch?.pins || [], rec = tracks.length > 0;
+ *  a budget between two takes; `probes` ([[net bit] or an open wire's [its level, driven]…]): an oscilloscope's, inst.probes(). */
+export function build(json, top, { watch = null, tracks = [], probes = [] } = {}) {
+  const ears = watch?.pins || [], pins = [...ears, ...probes.flat()], rec = tracks.length > 0;
   const input = Object.values(json.modules[top].ports).find(p => p.direction === 'input' && p.bits.length)?.bits[0];
-  const w = watch || rec ? { ...watch, pins: rec && input != null ? [...pins, input] : pins } : null;
+  const w = watch || rec || probes.length ? { ...watch, pins: rec && input != null ? [...pins, input] : pins } : null;
   const model = compileNetlist(json, { top, watch: w });
   let code = model.code;
+  if (probes.length) {
+    // (each change: in the burst while it lasts, and among the first three of its slice; none is looked at before cycle PA)
+    const test = i => `\\{ const t = ([^\\n]*?); if \\(t !== q${i}\\) \\{ PT\\.push\\(UB \\+ cy, ${i}, t\\); q${i} = t; \\} \\}`; let i = ears.length, hits = 0; const at = [];
+    probes.forEach((p, k) => {
+      at.push(i); code = code.replace(new RegExp(p.map((_, j) => test(i + j)).join('\\n'), 'g'), (_, a, b) => { hits++; return `{ const t = ${p.length > 1 ? `(${b}) ? (${a}) : 1` : a}; if (t !== q${at[k]}) { q${at[k]} = t; if (UB + cy >= PA[${k}]) seen(${k}, UB + cy, t); } }`; }); i += p.length;
+    });
+    if (hits !== 2 * probes.length) throw new CompileError('the oscilloscope found no place in the design’s code');
+    const n = probes.length, all = f => probes.map((_, k) => f(k)).join(', ');
+    code = code.replace('function run(n) {', () => `const PB = new Int32Array(${n}), PC = new Int32Array(${n}), PN = new Float64Array(${n}), PW = new Float64Array(${n}), PA = new Float64Array(${n}), PX = [${all(() => '[]')}], PS = [${all(() => '[]')}];\nfunction seen(k, c, t) { if (PB[k] > 0) { PB[k]--; PX[k].push(c, t); } if (c >= PN[k]) { PN[k] = c + PW[k]; PC[k] = 3; } if (PC[k] > 0) { PC[k]--; PS[k].push(c, t); } PA[k] = PB[k] > 0 || PC[k] > 0 ? 0 : PN[k]; }\nfunction run(n) {`)
+      // (what each gave since the last take; a burst that ran out, or a fresh start, begins again with the level there)
+      .replace(/^return \{ run,/m, () => `function probes(budget, slices, fresh) { return [${all(k => `Q${at[k]}`)}].map((v, k) => { const r = { e: PX[k].splice(0), full: PB[k] === 0, s: PS[k].splice(0), v }; if (fresh || r.full) PX[k].push(UB, v); PB[k] = budget; PW[k] = slices[k]; PA[k] = 0; if (fresh) PN[k] = 0; return r; }); }\nreturn { probes, run,`);
+  }
   if (rec && input != null) {
     const mark = new RegExp(`\\{ const t = [^\\n]*?; if \\(t !== q${pins.length}\\) \\{ PT\\.push\\(UB \\+ cy, ${pins.length}, t\\); q${pins.length} = t; \\} \\}`, 'g');
     let hits = 0;
@@ -85,7 +97,7 @@ export function build(json, top, { watch = null, tracks = [] } = {}) {
     code = code.replace('function run(n) {', () => `const B = new Int32Array(${tracks.length}); let FIRST = true, ${list(i => `R${i} = 0`)};\nconst ${list(i => `T${i} = []`)};\nfunction run(n) {\nlet ${list(i => `r${i} = ${model.vars[tracks[i]].kind === 'b' ? `R${i}` : model.vars[tracks[i]].w < 32 ? `R${i} | 0` : `+R${i}`}`)}, first = FIRST; FIRST = false;`)
       .replace(/^(\s*)UB \+= cy;/m, (m, s) => `${s}${tracks.map((_, i) => `R${i} = r${i};`).join(' ')}\n${m}`);
     // (a track that ran out of its budget starts again with its value at the next run)
-    code = code.replace(/^return \{ run,/m, () => `function record(budget, all) { const out = [${list(i => `{ e: T${i}.splice(0), full: B[${i}] === 0 }`)}]; ${tracks.map((v, i) => `if (all || B[${i}] === 0) { ${model.vars[v].kind === 'b' ? `R${i} = undefined;` : `R${i} = ~R${i};`} } B[${i}] = budget;`).join(' ')} if (all) FIRST = true; return out; }\nreturn { record, run,`);
+    code = code.replace(/^return \{ (?=(probes, )?run,)/m, () => `function record(budget, all) { const out = [${list(i => `{ e: T${i}.splice(0), full: B[${i}] === 0 }`)}]; ${tracks.map((v, i) => `if (all || B[${i}] === 0) { ${model.vars[v].kind === 'b' ? `R${i} = undefined;` : `R${i} = ~R${i};`} } B[${i}] = budget;`).join(' ')} if (all) FIRST = true; return out; }\nreturn { record, `);
   }
   const names = /function vals\(\) \{ return \[([^\]]*)\]/.exec(code)[1], more = [...code.matchAll(/^let (P\d+)\b/gm)].map(m => m[1]), all = [names, ...more].filter(Boolean).join(', ');
   const ub = /^let UB = 0;/m.test(code);

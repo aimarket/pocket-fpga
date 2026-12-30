@@ -17,7 +17,7 @@ export const ALLPINS = [...Object.keys(ONBOARD), ...FREE];
 const L = (side, names, at = 0) => Object.fromEntries(names.map((n, i) => [n, [side, at + i]]));
 const R4 = ['R1', 'R2', 'R3', 'R4'], C4 = ['C1', 'C2', 'C3', 'C4'], N8 = [0, 1, 2, 3, 4, 5, 6, 7];
 /** The parts: rows on the breadboard; wide: across its middle; legs: { name: [side ('' its own), row] }; dir: the design drives them
- *  ('out') or reads them ('in'), each leg's or all's. */
+ *  ('out') or reads them ('in'), each leg's or all's; a probe goes on 'any'. */
 export const PARTS = {
   led: { name: 'LED', rows: 2, legs: { A: ['', 0] }, dir: 'out', light: 1 },
   rgb: { name: 'RGB LED', rows: 4, legs: L('', ['R', 'G', 'B']), dir: 'out', light: 1 },
@@ -36,6 +36,7 @@ export const PARTS = {
   vga: { name: 'VGA monitor', rows: 8, wide: 1, legs: { ...L('L', ['HS', 'VS', 'R1', 'R0']), ...L('R', ['G1', 'G0', 'B1', 'B0']) }, dir: 'out' },
   buzzer: { name: 'Buzzer', rows: 3, legs: { A: ['', 0] }, dir: 'out' },
   servo: { name: 'Servo', rows: 4, legs: { SIG: ['', 1] }, dir: 'out' },
+  scope: { name: 'Oscilloscope', rows: 8, wide: 1, legs: { CH1: ['L', 7], CH2: ['R', 7] }, dir: 'any' },
 };
 export const legDir = (type, leg) => { const d = PARTS[type].dir; return typeof d === 'string' ? d : d[leg]; };
 

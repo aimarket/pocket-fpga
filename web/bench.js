@@ -1,7 +1,8 @@
 // The bench: the board over an upright breadboard, moved and zoomed by the compositor (a CSS transform of a still picture), wired by finger.
 import { $, $$, B, COL, R, S, agree, allBits, app, bitDir, buzz, clock, esc, freeBits, legsAll, lower, onBench, portAt, printed, sigOf, title, touch } from './state.js';
 import { FREE, HEADER, ONBOARD, PARTS, baseOf, bitsOf, legDir } from '../engine/board.js';
-import { RP, box, collect, glow, keyBox, lights, partSvg, segPoly } from './parts.js';
+import { PROBE, RP, box, collect, glow, keyBox, lights, partSvg, segPoly } from './parts.js';
+import * as scope from './scope.js';
 
 // ---- geometry (390 units wide)
 const BX = 10, BY = 66, BS = 370 / 806, GY = BY + 340 * BS + 60, ROWS = 44, H = GY + 60 + (ROWS - 1) * RP + 40;
@@ -9,12 +10,12 @@ const COLX = { L: 83, R: 307 }, rowY = r => GY + 30 + (r - 1) * RP, WIRE = ['#e8
 const at0 = (h, n) => [BX + (43 + (n - 1) * 37.9) * BS, BY + (h === 'J5' ? 18 : 321.2) * BS], XY = Object.fromEntries(HEADER.map(p => [p.id, at0(p.h, p.n)]));
 const KEYS2 = { s1: [BX + 52 * BS, BY + 279 * BS, 88], s2: [BX + 52 * BS, BY + 61 * BS, 87] };
 const boxOf = p => box(p, rowY(p.row)), legXY = (p, l) => { const [s, d] = PARTS[p.type].legs[l]; return [COLX[s || p.side], rowY(p.row + d)]; };
-const usable = id => FREE.includes(id), st = p => B.state[p.id] || 0;
+const probes = x => legDir(x.p.type, x.l) === 'any', usable = id => FREE.includes(id), takes = (x, id) => (probes(x) || usable(id)) && okLeg(x, id), st = p => B.state[p.id] || 0;
 const fits = (t, row, side, skip) => { const a = PARTS[t]; return row >= 1 && row + a.rows - 1 <= ROWS && !B.parts.some(q => q.id !== skip && (a.wide || PARTS[q.type].wide || q.side === side) && row < q.row + PARTS[q.type].rows && q.row < row + a.rows); };
 const roundPath = pts => { let d = `M${pts[0]}`; for (let i = 1; i < pts.length - 1; i++) { const [a, b, c] = [pts[i - 1], pts[i], pts[i + 1]], L = (p, q) => Math.hypot(p[0] - q[0], p[1] - q[1]) || 1, r = Math.min(9, L(a, b) / 2, L(b, c) / 2), m = p => [b[0] + (p[0] - b[0]) * r / L(b, p), b[1] + (p[1] - b[1]) * r / L(b, p)]; d += `L${m(a)}Q${b} ${m(c)}`; } return `${d}L${pts[pts.length - 1]}`; };
 function wires() {
   const ls = legsAll().filter(x => XY[B.links[x.key]]).map(x => ({ ...x, a: XY[B.links[x.key]], b: legXY(x.p, x.l) })).sort((x, y) => x.b[1] - y.b[1]), lane = { L: 0, R: 0 }, n = ls.length;
-  return ls.map((w, i) => { const s = w.b[0] < 195 ? 'L' : 'R', k = lane[s]++ % 7, lx = s === 'L' ? 76 - k * 3.4 : 314 + k * 3.4, ty = GY - 10 - (n - i) % 10 * 4.4; w.c = w.p.type === 'led' ? COL[w.p.color][0] : WIRE[i % 8]; w.d = roundPath([w.a, [w.a[0], ty], [lx, ty], [lx, w.b[1]], w.b]); return w; });
+  return ls.map((w, i) => { const s = w.b[0] < 195 ? 'L' : 'R', k = lane[s]++ % 7, lx = s === 'L' ? 76 - k * 3.4 : 314 + k * 3.4, ty = GY - 10 - (n - i) % 10 * 4.4; w.c = w.p.type === 'led' ? COL[w.p.color][0] : probes(w) ? PROBE[w.l] : WIRE[i % 8]; w.d = roundPath([w.a, [w.a[0], ty], [lx, ty], [lx, w.b[1]], w.b]); return w; });
 }
 function still() {
   const h = 60 + (ROWS - 1) * RP, pat = (id, x) => `<pattern id="${id}" width="22" height="22" patternUnits="userSpaceOnUse" patternTransform="translate(${x - 11} ${rowY(1) - 11})"><rect x="7.5" y="7.5" width="7" height="7" rx="1.5" fill="#5b5f63"/></pattern>`, field = (id, x, w) => `<rect x="${x - 11}" y="${rowY(1) - 11}" width="${w}" height="${ROWS * RP}" fill="url(#${id})"/>`, [vx, vy] = XY['J6-19'], [gx, gy] = XY['J6-20'];
@@ -39,9 +40,9 @@ export function draw() {
   $('#gres').innerHTML = ps.map(p => p[0]).join('');
   $('#gparts').innerHTML = B.parts.map((p, i) => `<g ${drag?.move === p ? 'opacity=".6"' : ''}>${ps[i][1]}</g>`).join('') + (sel ? (([x, y, w, h]) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="10" stroke="#1b63b3" stroke-width="3" stroke-dasharray="7 5"/>`)(boxOf(sel)) : '');
   $('#gwires').innerHTML = ws.map(w => `<g opacity="${q ? 0.35 : sel && sel !== w.p ? 0.25 : 1}"><path class="case" d="${w.d}"/><path class="wire" d="${w.d}" stroke="${w.c}"/></g>`).join('');
-  $('#glegs').innerHTML = legsAll().map(x => { const [a, b] = legXY(x.p, x.l), w = on[x.key]; return w ? `<circle cx="${a}" cy="${b}" r="5" fill="${w.c}" stroke="#0008" stroke-width="1.4"/>` : `<circle class="loose" cx="${a}" cy="${b}" r="8.5"/>`; }).join('') + (sel && Object.keys(PARTS[sel.type].legs).length > 1 ? Object.keys(PARTS[sel.type].legs).map(l => { const [a, b] = legXY(sel, l), s = PARTS[sel.type].legs[l][0] || sel.side; return `<text x="${a + (s === 'L' ? 11 : -11)}" y="${b + 5}" font-size="12.5" text-anchor="${s === 'L' ? 'start' : 'end'}" class="tag">${l}</text>`; }).join('') : '');
-  $('#gpins').innerHTML = HEADER.map(p => { const [x, y] = XY[p.id], w = ws.find(z => B.links[z.key] === p.id); return drag?.leg && usable(p.id) && agree(drag.leg.p.type, drag.leg.l, portAt(p.id)) ? `<circle class="tgt" cx="${x}" cy="${y}" r="7.4"/>` : w ? `<circle cx="${x}" cy="${y}" r="5" fill="${w.c}" stroke="#0008" stroke-width="1.4"/>` : ''; }).join('');
-  keysUp(); selbar(); deck(); collect(); if (S.view === 'pins') pinlist();
+  $('#glegs').innerHTML = legsAll().map(x => { const [a, b] = legXY(x.p, x.l), w = on[x.key]; return w ? `<circle cx="${a}" cy="${b}" r="5" fill="${w.c}" stroke="#0008" stroke-width="1.4"/>` : probes(x) ? `<circle class="probe" cx="${a}" cy="${b}" r="7" stroke="${PROBE[x.l]}" ${B.links[x.key] ? `style="fill:${PROBE[x.l]}"` : ''}/>` : `<circle class="loose" cx="${a}" cy="${b}" r="8.5"/>`; }).join('') + (sel && Object.keys(PARTS[sel.type].legs).length > 1 ? Object.keys(PARTS[sel.type].legs).map(l => { const [a, b] = legXY(sel, l), s = PARTS[sel.type].legs[l][0] || sel.side; return `<text x="${a + (s === 'L' ? 11 : -11)}" y="${b + 5}" font-size="12.5" text-anchor="${s === 'L' ? 'start' : 'end'}" class="tag">${l}</text>`; }).join('') : '');
+  $('#gpins').innerHTML = HEADER.map(p => { const [x, y] = XY[p.id], w = ws.find(z => B.links[z.key] === p.id); return drag?.leg && takes(drag.leg, p.id) ? `<circle class="tgt" cx="${x}" cy="${y}" r="7.4"/>` : w ? `<circle cx="${x}" cy="${y}" r="5" fill="${w.c}" stroke="#0008" stroke-width="1.4"/>` : ''; }).join('');
+  keysUp(); selbar(); deck(); collect(); scope.paint(); if (S.view === 'pins') pinlist();
 }
 const keysUp = () => { $('#obtn').innerHTML = Object.entries(KEYS2).map(([k, [x, y]]) => `<circle cx="${x}" cy="${y}" r="${B.state[k] ? 6 : 7.5}" fill="${B.state[k] ? '#1b63b3' : '#55595f'}"/>`).join(''); };
 
@@ -49,7 +50,7 @@ const keysUp = () => { $('#obtn').innerHTML = Object.entries(KEYS2).map(([k, [x,
 const cv = $('#cv'), V = { x: 0, y: 0, k: 1 }; let cw = 390, ch = 600, g0 = null, tapT = 0, glide = 0; const pts = new Map();
 const Z = () => V.k * cw / 390, toW = (x, y) => [(x - V.x) / Z(), (y - V.y) / Z()];
 export function place() {
-  const z = Z(), W = 390 * z, low = R.on || sel ? 200 : 90;
+  const z = Z(), W = 390 * z, low = (R.on || sel ? 200 : 90) + (scope.isOpen() ? 250 : 0);
   V.x = W <= cw + 1 ? (cw - W) / 2 : Math.min(40, Math.max(cw - W - 40, V.x)); V.y = Math.min(V.k > 1 ? 40 : 0, Math.max(Math.min(0, ch - H * z - low), V.y));
   $('#world').style.transform = `translate3d(${V.x}px,${V.y}px,0) scale(${z})`;
 }
@@ -98,7 +99,7 @@ let pan = 0;
 function autopan() { if (!pan) pan = requestAnimationFrame(function go() { pan = 0; if (!drag?.at || !(drag.leg || drag.pin)) return; const y = drag.at[1], v = y < 90 ? 8 : y > ch - 110 ? -8 : 0; if (v) { const o = V.y; V.y += v; place(); if (V.y !== o) wireTo(); pan = requestAnimationFrame(go); } }); }
 function wireTo() {
   const [sx, sy] = drag.at, [x, y] = toW(sx, sy), from = drag.leg ? legXY(drag.leg.p, drag.leg.l) : XY[drag.pin.id], z = Z();
-  const hit = drag.leg ? near(pinHits(p => usable(p.id) && okLeg(drag.leg, p.id)), x, y, 34) : near(legHits(l => okLeg(l, drag.pin.id)), x, y, 34), id = hit && (hit.pin?.id || hit.leg.key);
+  const hit = drag.leg ? near(pinHits(p => takes(drag.leg, p.id)), x, y, 34) : near(legHits(l => okLeg(l, drag.pin.id)), x, y, 34), id = hit && (hit.pin?.id || hit.leg.key);
   if (id !== drag.last) { drag.last = id; if (id) buzz(8); } drag.hit = hit;
   const e = hit?.xy || [x, y], line = `<path class="case" d="M${from}L${e}"/><path class="wire" d="M${from}L${e}" stroke="#fff"/>${hit ? `<circle class="snap" cx="${e[0]}" cy="${e[1]}" r="8"/>` : ''}`, port = hit && portAt(hit.pin?.id || drag.pin.id);
   $('#gdrag').setAttribute('transform', `translate(${V.x} ${V.y}) scale(${z})`); $('#gdrag').innerHTML = line;
@@ -124,6 +125,7 @@ const up = e => {
   const d = endDrag(e.type === 'pointercancel'); if (!d || d.hold || e.type === 'pointercancel') return;
   if (d.knob) { if (!d.on) { press(d.knob, true); setTimeout(() => press(d.knob, false), 120); } return; }
   if (d.on) { if (!d.leg && !d.pin && !d.move && d.hist.length > 2) fling(d.hist); return; }
+  if (R.on && !sel && !d.a?.leg && d.part?.type === 'scope') { scope.show(scope.isOpen() ? null : d.part.id); return; }
   if (d.a?.leg) { sel = d.a.leg.p; draw(); legSheet(d.a.leg); } else if (d.part) { sel = d.part === sel ? null : d.part; draw(); } else if (d.a?.pin) pinSheet(d.a.pin.id);
   else { if (sel) { sel = null; draw(); } if (e.timeStamp - tapT < 320) { const [x, y] = toW(d.sx, d.sy), k = V.k > 1.3 ? 1 : 2.2; ease(k, cw / 2 - x * k * cw / 390, ch / 2 - y * k * cw / 390); } tapT = e.timeStamp; }
 };
@@ -168,7 +170,7 @@ export function addPart(type) {
   app.remember(); const legs = Object.keys(PARTS[type].legs), p = { id: Math.max(0, ...B.parts.map(q => q.id)) + 1, type, row: spot[0], side: spot[1] };
   if (type === 'led') p.color = Object.keys(COL)[B.parts.filter(q => q.type === 'led').length % 5]; if (type === 'encoder' || type === 'keypad') p.turn = 0;
   B.parts.push(p); sel = p; app.done('part'); app.closeSheet(); show(p); changed();
-  if (legs.length === 1) legSheet({ p, l: legs[0], key: `${p.id}.${legs[0]}` }); else { const b = busFor(p); if (b && Object.keys(b.map).length >= Math.min(2, legs.length)) wireBus(p); else app.toast('Placed. Drag from a red ring to wire a leg'); }
+  if (legs.length === 1 || type === 'scope') legSheet({ p, l: legs[0], key: `${p.id}.${legs[0]}` }); else { const b = busFor(p); if (b && Object.keys(b.map).length >= Math.min(2, legs.length)) wireBus(p); else app.toast('Placed. Drag from a red ring to wire a leg'); }
 }
 export function moveSignal(n, pin) {
   const other = portAt(pin), was = B.pins[n]; if (other === n) return; app.remember(); B.pins[n] = pin; if (other) { if (was) B.pins[other] = was; else delete B.pins[other]; }
@@ -180,10 +182,17 @@ export function moveSignal(n, pin) {
 let leg = null; export const curLeg = () => leg;
 const users = pin => legsAll().filter(x => B.links[x.key] === pin).map(x => title(x.p)), row = (n, act, on) => { const by = users(B.pins[n]); return `<button class="li" data-act="${act}" data-v="${esc(n)}"><span><code>${esc(n)}</code><small>${by.length ? `now on ${esc([...new Set(by)].join(', '))}` : 'free'}</small></span><em class="use">${on ? 'Connected' : printed(B.pins[n])}</em></button>`; };
 export function legSheet(x) {
+  if (probes(x)) { probeSheet(x); return; }
   const out = legDir(x.p.type, x.l) === 'out', cur = sigOf(x.p, x.l), free = freeBits(x.p.type, x.l), all = allBits().filter(b => agree(x.p.type, x.l, b.b) && onBench(B.pins[b.b])).map(b => b.b), rest = all.filter(n => !free.includes(n)), many = Object.keys(PARTS[x.p.type].legs).length > 1, name = esc(lower(title(x.p))) + (many ? `, leg ${x.l}` : '');
   app.sheet(`<h2>${out ? 'What should drive' : 'What should'} the ${name}${out ? '?' : ' control?'}</h2><p>You can also drag from its leg to any gold pin.</p>
    ${cur || B.links[x.key] ? `<button class="big" data-act="unlink">Disconnect from ${esc(cur || `pin ${B.links[x.key]}`)}</button>` : free[0] ? `<button class="big" data-act="link" data-v="${esc(free[0])}">Connect to ${esc(free[0])}</button>` : ''}
    ${free.length > (cur ? 0 : 1) ? `<h3>Free signals</h3>${free.slice(cur ? 0 : 1).map(n => row(n, 'link')).join('')}` : ''}${rest.length ? `<h3>Share a signal</h3>${rest.map(n => row(n, 'link', n === cur)).join('')}` : ''}${all.length ? '' : `<p>The code has no ${out ? 'output' : 'input'} for it yet.</p><button class="big" data-act="newport" data-v="${out ? 'output' : 'input'}">Add an ${out ? 'output' : 'input'} to the code</button>`}`);
+  leg = x;
+}
+/** Where a probe goes: on any signal, the board's own too. */
+function probeSheet(x) {
+  const cur = sigOf(x.p, x.l), l = allBits().map(q => q.b).filter(b => b !== clock() && B.pins[b]);
+  app.sheet(`<h2>What should ${x.l} show?</h2><p>A probe only listens. You can also drag it to a pin.</p>${B.links[x.key] ? `<button class="big" data-act="unlink">Take it off ${esc(cur || `pin ${B.links[x.key]}`)}</button>` : ''}${l.map(n => { const o = ONBOARD[B.pins[n]], by = users(B.pins[n]); return `<button class="li" data-act="link" data-v="${esc(n)}"><span><code>${esc(n)}</code><small>${esc(o ? o.name : [...new Set(by)].join(', ') || 'nothing wired')}</small></span><em class="use">${n === cur ? 'Connected' : printed(B.pins[n])}</em></button>`; }).join('') || '<p>The code has no signals yet.</p>'}`);
   leg = x;
 }
 export function pinSheet(id) {
@@ -205,7 +214,8 @@ const LOW = { led: ['Lights on 1', 'Lights on 0'], rgb: ['Lights on 1', 'Lights 
 export function selbar() {
   const b = $('#selbar'); b.hidden = !sel; $('#add').hidden = !!sel; if (!sel) return;
   const legs = Object.keys(PARTS[sel.type].legs), n = legs.filter(l => B.links[`${sel.id}.${l}`]), bus = busFor(sel), first = n.length && sigOf(sel, n[0]), opt = LOW[sel.type];
-  b.innerHTML = `<div class="hd"><b>${esc(title(sel))}</b><span>${n.length ? esc(legs.length > 1 ? `${n.length} of ${legs.length} legs wired` : `${first || 'no signal'}, pin ${B.links[`${sel.id}.${n[0]}`]}`) : 'not wired yet'}. Drag to move.</span></div>${sel.type === 'led' ? `<div class="sw">${Object.keys(COL).map(c => `<button data-act="color" data-v="${c}" class="${c === sel.color ? 'on' : ''}" style="--c:${COL[c][0]}" aria-label="${c}"></button>`).join('')}</div>` : ''}${opt ? `<div class="two">${opt.map((t, i) => `<button data-act="low" data-v="${i}" class="${!!sel.low === !!i ? 'on' : ''}">${t}</button>`).join('')}</div>` : ''}<div class="btns">${legs.length > 1 ? (bus ? '<button class="pri" data-act="bus">Wire it all</button>' : '') : `<button class="pri" data-act="wiresel">${n.length ? 'Rewire' : 'Wire it'}</button>`}${first ? '<button data-act="seecode">See in code</button>' : ''}<button class="del" data-act="delpart">Remove</button></div>`;
+  const see = sel.type === 'scope' && n.length ? '<button class="pri" data-act="scopen">Open screen</button>' : '';
+  b.innerHTML = `<div class="hd"><b>${esc(title(sel))}</b><span>${n.length ? esc(legs.length > 1 ? `${n.length} of ${legs.length} legs wired` : `${first || 'no signal'}, pin ${B.links[`${sel.id}.${n[0]}`]}`) : 'not wired yet'}. Drag to move.</span></div>${sel.type === 'led' ? `<div class="sw">${Object.keys(COL).map(c => `<button data-act="color" data-v="${c}" class="${c === sel.color ? 'on' : ''}" style="--c:${COL[c][0]}" aria-label="${c}"></button>`).join('')}</div>` : ''}${opt ? `<div class="two">${opt.map((t, i) => `<button data-act="low" data-v="${i}" class="${!!sel.low === !!i ? 'on' : ''}">${t}</button>`).join('')}</div>` : ''}<div class="btns">${see}${legs.length > 1 ? (bus ? '<button class="pri" data-act="bus">Wire it all</button>' : '') : `<button class="pri" data-act="wiresel">${n.length ? 'Rewire' : 'Wire it'}</button>`}${first ? '<button data-act="seecode">See in code</button>' : ''}<button class="del" data-act="delpart">Remove</button></div>`;
 }
 const deckKeys = () => [...['s1', 's2'].filter(k => portAt(k === 's1' ? '88' : '87')).map(k => [k, k.toUpperCase(), portAt(k === 's1' ? '88' : '87')]), ...B.parts.flatMap(p => (p.type === 'button' || p.type === 'switch' ? [[`p${p.id}`, p.type === 'switch' ? 'Switch' : 'Button', sigOf(p, 'Y') || 'not wired']] : p.type === 'encoder' ? [[`-${p.id}`, '↺', 'left'], [`p${p.id}`, 'Knob', 'press'], [`+${p.id}`, '↻', 'right']] : []))].slice(0, 5);
 export function deck() {

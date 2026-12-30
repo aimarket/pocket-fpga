@@ -12,6 +12,9 @@ open it, and allow "install unknown apps" when asked. A newer APK installs over 
 - **Code**: checked as you type, with keys made for Verilog (or the phone's own: Menu, Keys). While a design runs, an edit
   that reads well restarts it. Tap an open file's tab again to rename, share or delete it.
 - **Bench**: drag from a red ring to a gold pin, or tap the ring. Tap a part to select it, then drag it. Pinch to zoom.
+- **Oscilloscope** (a part, under Measuring): its two probes go on any pin's signal and only listen. Tap it while the design runs for its
+  large screen: draw a finger across to measure a time, pinch to change the time base (tap the time for its own choice), and pick
+  the edge it starts at. Probing signals near 27 MHz costs speed: the top line says so.
 - **Waves**: every signal of the run; pinch down to one clock tick. Tap a selected bus's name to change its number format.
 - **Build**: Yosys, nextpnr and Apicula make the `.fs`. Load it from a computer: `openFPGALoader -b tangnano20k design.fs`.
 
@@ -34,14 +37,14 @@ key, and removing the app removes its projects.
     node --test tests/engine.test.mjs tests/samples.test.mjs      # the engine and every sample, with the real Yosys
     node tests/examples.mjs                                       # Silinx's own Verilog examples
     python3 -m http.server --bind 127.0.0.1 8791 -d dist/web &    # the app by touch, in a phone-sized Chromium (Playwright)
-    for t in bench parts code waves files looks slow; do python3 tests/ui/t_$t.py; done
+    for t in bench parts code waves files looks scope slow; do python3 tests/ui/t_$t.py; done
 
 `tests/ui/apk.py 8792` serves the pages inside the APK as the app does (then `URL=http://127.0.0.1:8792/index.html`).
 
 ## Where things are
 
-- `engine/`: the design compiled (`compile.js`), run on its bench (`runner.js`), the parts that listen (`devices.js`), the
+- `engine/`: the design compiled (`compile.js`), run on its bench (`runner.js`), the parts that listen (`devices.js`), the oscilloscope (`scope.js`), the
   board's pins (`board.js`), test benches (`testbench.js`), and the two workers (`worker.js`, `tools.js`).
-- `web/`: the screens (`bench.js`, `code.js`, `waves.js`, `make.js`), the parts' drawings (`parts.js`), the rest (`main.js`).
+- `web/`: the screens (`bench.js`, `code.js`, `waves.js`, `make.js`), the parts' drawings (`parts.js`), the oscilloscope's screen (`scope.js`), the rest (`main.js`).
 - `android/`: one activity with a WebView, a provider for shared files, and a build script without Gradle.
 - `DESIGN.md`: what it is for, and what was decided.

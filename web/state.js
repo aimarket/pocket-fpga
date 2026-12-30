@@ -19,8 +19,8 @@ export const portAt = pin => (pin ? Object.keys(B.pins).find(k => B.pins[k] === 
 export const sigOf = (p, leg) => portAt(B.links[`${p.id}.${leg}`]);
 export const allBits = () => B.ports.flatMap(p => bitsOf(p).map(b => ({ b, dir: p.dir })));
 export const bitDir = b => B.ports.find(p => bitsOf(p).includes(b))?.dir;
-/** Can that leg go with that port: a part the design drives with an output, one it reads with an input, an open wire with either. */
-export const agree = (type, leg, b) => { const d = bitDir(b); return !b || d === 'inout' || d === legDir(type, leg); };
+/** Can that leg go with that port: a part the design drives with an output, one it reads with an input, an open wire with either; a probe with any but the clock. */
+export const agree = (type, leg, b) => { const d = bitDir(b), l = legDir(type, leg); return l === 'any' ? !!b && b !== clock() : !b || d === 'inout' || d === l; };
 export const legsAll = () => B.parts.flatMap(p => Object.keys(PARTS[p.type].legs).map(l => ({ p, l, key: `${p.id}.${l}` })));
 export const clock = () => portAt('4');
 export const onBench = pin => FREE.includes(pin);

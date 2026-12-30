@@ -17,6 +17,7 @@ const DO = {
   tick: ({ dt, waves }) => { if (!run) return null; const f = run.tick(dt); if (waves) f.waves = run.waves(waves.len ? run.cycle - waves.len : waves.a, waves.len ? run.cycle : waves.b, waves.px); return f; },
   set: ({ part, v }) => run?.set(part, 0, v), turn: ({ part, d }) => run?.turn(part, d), type: ({ text }) => run?.type(text),
   look: ({ on }) => run?.look(on),
+  scope: ({ part, set, arm, live }) => run?.scope(part, set, arm, live) ?? null,
   waves: ({ a, b, px }) => run?.waves(a, b, px),
   jump: ({ name, at, d }) => run?.jump(name, at, d) ?? null,
   test: ({ files, top }) => runTest(files, top),
