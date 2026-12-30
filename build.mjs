@@ -10,6 +10,9 @@ fs.copyFileSync('web/index.html', `${out}/index.html`); for (const b of boards) 
 // light-dark(a,b) as variables, for the phones' older browsers
 { const pairs = [], css = fs.readFileSync('web/app.css', 'utf8').replace(/light-dark\(([^,()]+),([^()]+)\)/g, (_, a, b) => { let i = pairs.findIndex(p => p[0] === a && p[1] === b); if (i < 0) i = pairs.push([a, b]) - 1; return `var(--p${i})`; }), side = k => pairs.map((p, i) => `--p${i}:${p[k]}`).join(';');
   if (css.includes('light-dark')) throw new Error('a light-dark() is left'); fs.writeFileSync(`${out}/app.css`, `:root{${side(0)}}@media(prefers-color-scheme:dark){:root:not([data-theme=light]){${side(1)}}}:root[data-theme=dark]{${side(1)}}\n${css}`); }
+// the terms of all it holds, read in the app under About
+{ const terms = fs.readFileSync('THIRD-PARTY-NOTICES.md', 'utf8'); for (const p of ['@yowasp/yosys', family.nextpnr]) { const v = `${p} ${JSON.parse(fs.readFileSync(`node_modules/${p}/package.json`)).version}`; if (!terms.includes(v)) throw new Error(`THIRD-PARTY-NOTICES.md does not know ${v}: see what it holds and where its source is`); }
+  fs.writeFileSync(`${out}/licences.txt`, [fs.readFileSync('NOTICE.md', 'utf8'), terms, fs.readFileSync('LICENSE', 'utf8')].join('\n\n')); }
 for (const f of fs.readdirSync('web/fonts')) fs.copyFileSync(`web/fonts/${f}`, `${out}/fonts/${f}`);
 const packed = `${out}/../chips.txt`;   // (the chips the tools there are for)
 if (process.argv.includes('--tools') || !fs.existsSync(packed) || fs.readFileSync(packed, 'utf8') !== chips.join()) {

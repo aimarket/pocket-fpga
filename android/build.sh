@@ -5,8 +5,7 @@ cd "$(dirname "$0")/.."
 SDK="${ANDROID_HOME:-$HOME/Android/Sdk}"; BT="$SDK/build-tools/$(ls "$SDK/build-tools" | sort -V | tail -1)"; JAR="$SDK/platforms/android-35/android.jar"
 B=android/build; KEYS="$HOME/.config/pocket-fpga"; NAME=$(node -p "require('./package.json').version")
 rm -rf "$B"; mkdir -p "$B/classes" "$B/assets" "$B/gen" dist
-cp -al dist/web "$B/assets/web"; mkdir "$B/assets/licences"; cp LICENSE NOTICE.md "$B/assets/licences/"
-for f in barlow:@fontsource/barlow/LICENSE inconsolata:@fontsource-variable/inconsolata/LICENSE; do cp "node_modules/${f#*:}" "$B/assets/licences/${f%%:*}.txt"; done; cp ../Silinx/packages/silinx-fpga/LICENSE "$B/assets/licences/silinx-fpga.txt"
+cp -al dist/web "$B/assets/web"
 "$BT/aapt2" compile --dir android/res -o "$B/res.zip"
 "$BT/aapt2" link -I "$JAR" --manifest android/AndroidManifest.xml -A "$B/assets" --java "$B/gen" --version-code $(($(date +%s) / 60)) --version-name "$NAME" -o "$B/app.apk" "$B/res.zip"
 javac -Xlint:-options -Xlint:deprecation -Werror -nowarn --release 17 -classpath "$JAR" -d "$B/classes" $(find android/src "$B/gen" -name '*.java')

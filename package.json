@@ -1,9 +1,11 @@
 {
   "name": "pocket-fpga",
-  "version": "1.3.1",
+  "version": "1.3.2",
+  "description": "An offline Android app to write Verilog, wire it to an emulated Tang Nano 20K, run it and build its .fs",
   "private": true,
   "type": "module",
   "license": "AGPL-3.0-only",
+  "repository": "github:aimarket/pocket-fpga",
   "dependencies": {
     "@yowasp/nextpnr-himbaechel-gowin": "0.11.825",
     "@yowasp/yosys": "0.71.1284"

@@ -1,7 +1,8 @@
-# The demo video: the real app (dist/web) in a drawn phone, driven by touch, each frame kept with its time. python3 demo/record.py → dist/demo.mp4; with short: dist/demo-short.mp4, half a minute
+# The demo video: the real app (dist/web) in a drawn phone, driven by touch, each frame kept with its time. python3 demo/record.py → dist/demo.mp4; with short: dist/demo-short.mp4, half a minute; with clips: demo/*.gif, a feature each, for the README
 import asyncio, base64, http.server, os, shutil, subprocess, sys, tempfile, threading
+from concurrent.futures import ThreadPoolExecutor
 from playwright.async_api import async_playwright
-ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); SHORT = 'short' in sys.argv; OUT = f'{ROOT}/dist/demo{"-short" if SHORT else ""}.mp4'
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); SHORT = 'short' in sys.argv; CLIPS = 'clips' in sys.argv; OUT = f'{ROOT}/dist/demo{"-short" if SHORT else ""}.mp4'
 # Pong's player: where the ball will come down, from two looks at the emulated screen, and which button brings the paddle there.
 SEE = """() => { const c = document.querySelector('#gparts canvas'); if (!c?.width) return null; const { data: d, width: w } = c.getContext('2d').getImageData(0, 0, 640, 480), at = (x, y) => (y * w + x) * 4; let ball = null, p = null;
   for (let y = 0; y < 440 && !ball; y += 7) for (let x = 0; x < 640; x += 7) { const i = at(x, y); if (d[i] > 150 && d[i + 1] > 150 && d[i + 2] < 90) { ball = [x, y]; break; } } for (let x = 0; x < 640; x += 3) { const i = at(x, 449); if (d[i] > 150 && d[i + 2] > 150) { p = x + 45; break; } }
@@ -16,7 +17,7 @@ class H(http.server.SimpleHTTPRequestHandler):
         return f'{ROOT}/demo/stage.html'
     def log_message(s, *a): pass
 async def main():
-    srv = http.server.ThreadingHTTPServer(('127.0.0.1', 0), H); threading.Thread(target=srv.serve_forever, daemon=True).start(); tmp = tempfile.mkdtemp(); shots = []; fast = []; errs = []; speeds = []
+    srv = http.server.ThreadingHTTPServer(('127.0.0.1', 0), H); threading.Thread(target=srv.serve_forever, daemon=True).start(); tmp = tempfile.mkdtemp(); shots = []; fast = []; cuts = []; errs = []; speeds = []
     async with async_playwright() as p:
         b = await p.chromium.launch(); c = await b.new_context(viewport={'width': 540, 'height': 960}, device_scale_factor=2, has_touch=True, color_scheme='light'); g = await c.new_page(); g.on('pageerror', lambda e: errs.append(str(e)[:300])); c.set_default_timeout(8000)
         await g.goto(f'http://127.0.0.1:{srv.server_port}/'); f = next(x for x in g.frames if '/app/' in x.url); await f.wait_for_function('globalThis.fpga?.B?.top && fpga.warm()', timeout=60000); cdp = await c.new_cdp_session(g); pos = [270, 700]
@@ -74,6 +75,31 @@ async def main():
             await tap('[data-t=build]', 200); await say('Build it for the real board', 'Yosys and nextpnr, in the app (sped up)', RED); await tap('[data-act=build]', 500); await away(); a = now(); await f.wait_for_function('fpga.make.file()', timeout=60000); fast.append((a, now(), 1.3)); await ms(1300)
             a = now(); await f.locator('[data-t=bench]').tap(); await f.locator('#proj').tap(); await ms(450); await f.locator('[data-act=new][data-v=pong]').tap(); await f.wait_for_function('fpga.B.top && !fpga.B.wires'); await ms(300); await f.locator('#run').tap(); await f.wait_for_function('fpga.R.on && fpga.R.f'); await drag((90, 660), (90, 545), 200); await away(); await ms(300); fast.append((a, now(), 0))
             await say('Even Pong', 'The design draws every pixel', GREEN); await play(4); await away(); await pace()
+        async def clip(name, c, scene):
+            await away(); await g.evaluate("c => { document.body.style.background = c; }", c); await ms(450); a = now(); await scene(); await away(); await ms(600); cuts.append((name, a, now()))
+        async def sample(k): await f.locator('[data-t=bench]').tap(); await f.locator('#proj').tap(); await ms(450); await f.locator(f'[data-act=new][data-v={k}]').tap(); await f.wait_for_function('fpga.B.top && !fpga.B.wires'); await ms(400)
+        async def run(): await f.locator('#run').tap(); await f.wait_for_function('fpga.R.on && fpga.R.f'); await ms(500)
+        async def clips():
+            async def c_wire(): await wire(1400); await ms(900)
+            await clip('wire', RED, c_wire)
+            await run(); await drag((120, 640), (120, 482), 450)
+            async def c_run(): await ms(1300); await to('#deck [data-hold=s1]'); await press(True); await ms(1200); await press(False); await ms(200); await allon(900)
+            await clip('run', GREEN, c_run)
+            await f.locator('[data-t=code]').tap(); await ev("() => { const e = document.querySelector('#src'), i = e.value.indexOf('2_700_000') + 9; e.focus(); e.setSelectionRange(i, i); }"); await ms(300)
+            async def c_code(): await ms(1300); await tap('[data-key=back]', 300); await away(); await ms(2300)
+            await clip('code', YELLOW, c_code); await ev('goBack()'); await f.locator('#undo').tap()
+            async def c_files(): await tap('#folders', 500); await tap('#tree [data-act=newdir]', 400); await ask('rtl'); await tap('#trees [aria-label="More for top.v"]', 450); await tap('[data-act=fmove]', 450); await tap('[data-act=moveto][data-v=rtl]', 1100)
+            await clip('files', CREAM, c_files); await ev('goBack()'); await f.locator('[data-t=waves]').tap()
+            async def c_waves(): await ms(1000); await tap('[data-act=win]', 400); await tap('[data-act=win]', 500); q = await f.locator('#wv').bounding_box(); y = q['y'] + q['height'] / 2; await drag((q['x'] + 110, y), (q['x'] + 320, y), 700); await ms(300)
+            await clip('waves', GREEN, c_waves); await f.locator('[data-t=build]').tap()
+            async def c_build(): await tap('[data-act=build]', 500); await away(); a = now(); await f.wait_for_function('fpga.make.file()', timeout=60000); fast.append((a, now(), 2.5)); await ms(1500)
+            await clip('build', RED, c_build); await sample('breathe'); await run()
+            async def c_scope(): await ms(3600)
+            await clip('scope', YELLOW, c_scope); await sample('count')
+            async def c_part(): await tap('#add', 900); await tap('[data-act=addpart][data-v=bar]', 1500)
+            await clip('part', RED, c_part); await sample('pong'); await run(); await drag((90, 660), (90, 545), 200)
+            async def c_pong(): await play(5)
+            await clip('pong', GREEN, c_pong)
         async def full():
             # the running light, on its bench
             await say('The running light', 'LEDs on a breadboard, wired to a Tang Nano 20K'); await ms(1700)
@@ -92,16 +118,23 @@ async def main():
             # another idea
             await tap('[data-t=bench]', 300); await say('More ideas to start from', c=YELLOW); await tap('#proj', 900); await tap('[data-act=new][data-v=pong]', 300); await f.wait_for_function("fpga.B.top && !fpga.B.wires"); await ms(500); await tap('#run', 200); await f.wait_for_function('fpga.R.on && fpga.R.f'); await away(); await say('Pong on a VGA screen', 'The design draws every pixel', GREEN); await drag((90, 660), (90, 545)); await play(8)
             await away(); await pace()
-        await (short if SHORT else full)()
+        await (clips if CLIPS else short if SHORT else full)()
         await wash(YELLOW, True); a = shots[-1][0]; await g.evaluate("() => { const [b, s, m] = document.querySelector('#head').children; b.innerHTML = 'Pocket<br>FPGA bench'; s.textContent = 'Verilog on a phone, offline.'; m.textContent = 'Built on Silinx, Yosys and nextpnr'; }"); await look('hero'); await ms(200); await bare(); await ms(100); fast.append((a, shots[-1][0], 0)); await ms(1600 if SHORT else 3000); await cdp.send('Page.stopScreencast'); await ms(200); await b.close()
-    srv.shutdown(); shots.sort(key=lambda s: s[0]); lst = open(f'{tmp}/l.txt', 'w'); total = 0
-    for i, (t, d) in enumerate(shots):
-        open(f'{tmp}/{i}.jpg', 'wb').write(d); dt = (shots[i + 1][0] - t) if i + 1 < len(shots) else 0.5
-        for a, z, s in fast:
-            if a <= t < z: dt *= min(1, s / (z - a))   # (the build in a few seconds; what opens Pong, not at all)
-        if not dt: continue
-        total += dt; lst.write(f"file '{i}.jpg'\nduration {dt:.5f}\n")
-    lst.close(); subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', '-f', 'concat', '-safe', '0', '-i', f'{tmp}/l.txt', '-vf', 'fps=30,scale=1080:1920:flags=lanczos:out_range=tv,format=yuv420p', '-color_range', 'tv', '-c:v', 'libx264', '-preset', 'fast', '-crf', '20', '-movflags', '+faststart', OUT], check=True); shutil.rmtree(tmp)
-    subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', '-i', OUT, '-frames:v', '1', OUT.replace('.mp4', '-cover.png')], check=True)
-    print(f'{OUT}: {total:.0f} s, {len(shots)} frames, build took {max(z - a for a, z, s in fast):.1f} s, emulation speeds {speeds}, page errors: {errs or "none"}')
+    srv.shutdown(); shots.sort(key=lambda s: s[0])
+    def film(some, out, how, last=0.5):   # (those frames, each for as long as it was seen)
+        total = 0; at = tempfile.mkdtemp(dir=tmp); lst = open(f'{at}/l.txt', 'w')
+        for i, (t, d) in enumerate(some):
+            dt = (some[i + 1][0] - t) if i + 1 < len(some) else last
+            for a, z, s in fast:
+                if a <= t < z: dt *= min(1, s / (z - a))   # (the build in a few seconds; what opens Pong, not at all)
+            if not dt: continue
+            open(f'{at}/{i}.jpg', 'wb').write(d); total += dt; lst.write(f"file '{i}.jpg'\nduration {dt:.5f}\n")
+        lst.close(); subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', '-f', 'concat', '-safe', '0', '-i', f'{at}/l.txt', *how, out], check=True); return total
+    if CLIPS:
+        def gif(cut):   # (the phone alone, small enough for a page of nine)
+            name, a, z = cut; out = f'{ROOT}/demo/{name}.gif'; n = film([s for s in shots if a <= s[0] <= z], out, ['-filter_complex', 'fps=12.5,crop=iw*5/6:ih*41/48:iw/12:ih/8,scale=300:-1:flags=lanczos,split[x][y];[x]palettegen=max_colors=96:stats_mode=diff[p];[y][p]paletteuse=dither=none:diff_mode=rectangle'], 1.2); return f'{name}.gif: {n:.1f} s, {os.path.getsize(out) / 1e3:.0f} KB'
+        with ThreadPoolExecutor(4) as pool: print(*pool.map(gif, cuts), sep='\n')
+    else:
+        total = film(shots, OUT, ['-vf', 'fps=30,scale=1080:1920:flags=lanczos:out_range=tv,format=yuv420p', '-color_range', 'tv', '-c:v', 'libx264', '-preset', 'fast', '-crf', '20', '-movflags', '+faststart']); subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', '-i', OUT, '-frames:v', '1', OUT.replace('.mp4', '-cover.png')], check=True); print(f'{OUT}: {total:.0f} s')
+    shutil.rmtree(tmp); print(f'{len(shots)} frames, build took {max(z - a for a, z, s in fast):.1f} s, emulation speeds {speeds}, page errors: {errs or "none"}')
 asyncio.run(main())

@@ -1,6 +1,6 @@
 # Pocket FPGA bench: design
 
-A personal, offline Android app for trying Verilog ideas on a Tang Nano 20K away from a desk ("at the park"):
+An offline Android app for trying Verilog ideas on a Tang Nano 20K away from a desk ("at the park"):
 write Verilog, wire parts on a bench, run it, look at the waves, build the `.fs`.
 
 **Why:** the smoothest possible phone UI for a program as complex as Silinx. The whole playground, on a phone.
@@ -45,6 +45,6 @@ Asked: "i would like the file and folders", in the code tab, behind a button lef
 - Not chosen: a separate tree of folders beside the files (two things to keep in step), and dragging files about (easy to do by mistake with a thumb:
   the dots have Move).
 
-## The builder's calls (not asked, the user was away)
+## Other decisions
 Name and look as the mockup; app id `io.pocketfpga.bench`; Android 10 or later; signed with a key made for it and kept
-outside git; AGPL-3.0 as Silinx, not published anywhere.
+outside git; AGPL-3.0 as Silinx.
