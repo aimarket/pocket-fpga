@@ -32,6 +32,13 @@ Needs Silinx's repository next to this one (`../Silinx`), Node 22, a JDK 17 and 
 The signing key is made on the first build, in `~/.config/pocket-fpga`. Keep it: a phone refuses an update signed by another
 key, and removing the app removes its projects.
 
+## Files and folders
+
+The folder button left of the file tabs slides the project's tree over the code: tap a folder to fold it, a file to open it, the dots for new, rename,
+move, share and delete. A file's name carries its folders (`rtl/adder.v`), in the saved project too; an empty folder is in the project's `dirs`.
+Folders are for the reader: every file of the project is read, whatever its folder, and modules find each other by name. Only an `include`
+says a path, and it is found by its name alone, from the project's top, or from the file it stands in.
+
 ## Adding to it
 
 Each part, board and language is one file, and one line in the `index.js` beside it. The top of that `index.js` lists all such a file may say;
@@ -50,9 +57,13 @@ the engine and the screens name none of them (`tests/plug.test.mjs` fails if one
 `tests/extend/` holds one of each (a joystick, the Tang Nano 9K, VHDL), not in the app: `tests/extend.mjs` makes a copy of the app with them.
 Names a project keeps (`led`, `tangnano20k`) are never changed: saved projects are read by them.
 
+## The demo video
+
+    python3 demo/record.py      # dist/demo.mp4, 76 s: the app in dist/web, driven by touch in Chromium; needs ffmpeg
+
 ## Tests
 
-    node --test tests/engine.test.mjs tests/samples.test.mjs tests/scope.test.mjs tests/plug.test.mjs      # the engine and every sample, with the real Yosys
+    node --test tests/engine.test.mjs tests/samples.test.mjs tests/scope.test.mjs tests/plug.test.mjs tests/folders.test.mjs      # the engine and every sample, with the real Yosys
     node tests/examples.mjs                                       # Silinx's own Verilog examples
     python3 -m http.server --bind 127.0.0.1 8791 -d dist/web &    # the app by touch, in a phone-sized Chromium (Playwright)
     for t in bench parts code waves files looks scope slow; do python3 tests/ui/t_$t.py; done
@@ -67,6 +78,6 @@ Names a project keeps (`led`, `tangnano20k`) are never changed: saved projects a
 - `parts/`, `boards/`, `languages/`: all that is known of each, one file each; what the parts share is `parts/kit.js`, what Gowin's boards share `boards/gowin.js`.
 - `engine/`: the design compiled (`compile.js`), run on its bench (`runner.js`), what listens to the board's own pins (`devices.js`), the oscilloscope (`scope.js`),
   test benches (`testbench.js`), and the two workers (`worker.js`, `tools.js`).
-- `web/`: the screens (`bench.js`, `code.js`, `waves.js`, `make.js`), the parts put on the page (`parts.js`), the large screens (`panels.js`, `scope.js`), the rest (`main.js`).
+- `web/`: the screens (`bench.js`, `code.js`, `waves.js`, `make.js`), the files' tree (`tree.js`, its rules in `paths.js`), the parts put on the page (`parts.js`), the large screens (`panels.js`, `scope.js`), the rest (`main.js`).
 - `android/`: one activity with a WebView, a provider for shared files, and a build script without Gradle.
 - `DESIGN.md`: what it is for, and what was decided.

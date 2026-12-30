@@ -1,0 +1,11 @@
+<!DOCTYPE html><meta charset="utf-8"><title>Demo</title>
+<style>
+@font-face{font-family:Barlow;font-weight:600;src:url(/app/fonts/barlow-latin-600-normal.woff2)}@font-face{font-family:Barlow;font-weight:700;src:url(/app/fonts/barlow-latin-700-normal.woff2)}
+body{margin:0;height:960px;width:540px;overflow:hidden;background:linear-gradient(#143a61,#0b1f35);font-family:Barlow;color:#fff;position:relative}
+#say{position:absolute;left:24px;right:24px;top:0;height:136px;display:flex;flex-direction:column;justify-content:center;text-align:center;transition:opacity .25s}#say.off{opacity:0}#say b{font-size:34px;line-height:1.1;font-weight:700}#say span{font-size:20px;font-weight:600;color:#b9d2ec;margin-top:6px}
+#case{position:absolute;left:65px;top:138px;width:390px;height:760px;border:10px solid #06090c;border-radius:40px;overflow:hidden;background:#06090c;box-shadow:0 24px 60px #0008}iframe{border:0;width:390px;height:760px;display:block;border-radius:30px}
+#dot{position:absolute;left:0;top:0;width:46px;height:46px;margin:-23px;border-radius:50%;background:#ffffff59;border:2.5px solid #fff;box-shadow:0 1px 8px #000a,inset 0 0 0 1.5px #0006;opacity:0;pointer-events:none;box-sizing:border-box}#dot.down{background:#ffb02eb0}
+#card{position:absolute;inset:0;background:linear-gradient(#143a61,#0b1f35);display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;transition:opacity .4s;z-index:3}#card.off{opacity:0;pointer-events:none}#card b{font-size:58px;font-weight:700;line-height:1.05}#card span{font-size:25px;font-weight:600;color:#b9d2ec;margin-top:16px;line-height:1.35}
+</style>
+<div id="say" class="off"><b></b><span></span></div><div id="case"><iframe src="/app/index.html"></iframe></div><div id="dot"></div>
+<div id="card"><b>Pocket FPGA bench</b><span>Write Verilog, wire it up, watch it run.<br>On a phone, with no network.</span></div>
