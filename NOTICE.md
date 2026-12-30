@@ -6,7 +6,7 @@ Public License, version 3 only (LICENSE), with no warranty of any kind.
 It is built from other people's work:
 
 - **Silinx**, Copyright 2026 Pedro Maló: AGPL-3.0-only (https://github.com/pmnmalo/Silinx). Its compiled simulation, its
-  checks, its devices, the drawing of the board (`web/board.svg`); its packages `silinx-fpga` and `silinx-hdl` are under the
+  checks, its devices, the drawing of the board (`boards/tangnano20k.svg`); its packages `silinx-fpga` and `silinx-hdl` are under the
   Apache License 2.0. This app is not made nor endorsed by Silinx's author.
 - **Yosys** (ISC, Copyright 2012 - 2026 Claire Xenia Wolf and others), packaged as WebAssembly by **YoWASP** (ISC,
   Copyright Catherine and others): `@yowasp/yosys`. Its resources other than Gowin's are left out.

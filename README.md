@@ -23,7 +23,7 @@ bench runs the PLL (rPLL); most memories and multipliers written as such can be 
 
 ## Building it
 
-Needs Silinx's repository next to this one (`../Silinx`), Node 22, a JDK 17 and Android's SDK (platform 35, build tools).
+Needs Silinx's repository next to this one (`../Silinx`; made with its version 16.1.0, commit 813ab2c49), Node 22, a JDK 17 and Android's SDK (platform 35, build tools).
 
     npm install
     node build.mjs            # dist/web: the page, the workers, the tools trimmed to the boards' chips (--tools: the tools again)
