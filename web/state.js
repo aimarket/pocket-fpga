@@ -5,7 +5,7 @@ import { bitsOf } from '../engine/ports.js';
 export const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 export const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
 export const app = {};
-export const S = { tab: 'bench', view: 'bench', cur: null, keys: 'own', sound: true, done: {} };
+export const S = { tab: 'bench', view: 'bench', cur: null, keys: 'own', sound: true };
 export let B = null;
 export const setB = b => { B = b; };
 /** The open project's board. */

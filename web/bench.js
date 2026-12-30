@@ -147,7 +147,7 @@ export function connect(x, pin) {
   const old = sigOf(x.p, x.l); B.links[x.key] = pin; let msg = '';
   if (!portAt(pin)) { const free = old && !Object.entries(B.links).some(([k, v]) => k !== x.key && v === B.pins[old]) ? old : freeBits(x.p.type, x.l)[0]; if (free) { B.pins[free] = pin; msg = `${free} is now on pin ${pin}`; } else msg = `Pin ${pin} has no signal in the code yet`; }
   else msg = legDir(x.p.type, x.l) === 'in' ? `${title(x.p)} drives ${portAt(pin)}` : `${title(x.p)} shows ${portAt(pin)}`;
-  buzz(15); app.done('wire'); app.toast(msg); changed();
+  buzz(15); app.toast(msg); changed();
 }
 /** The signals that fit all a part's legs, as it asks for them by the ports' names and widths (its `bus`): { leg: bit } and what to call them. For it: bus(a
  *  port's name, the legs its bits go to from the lowest, dir, any: the only port that wide will do), one(leg, a bit's name, dir), take(port, legs). */
@@ -159,13 +159,13 @@ export function busFor(p) {
   PARTS[p.type].bus?.({ bus, one, take, ports, out, legs });
   return names.length ? { map: out, names: [...new Set(names)] } : null;
 }
-export function wireBus(p) { const b = busFor(p); if (!b) return; app.remember(); let n = 0; for (const [l, bit] of Object.entries(b.map)) if (B.pins[bit] && onBench(B.pins[bit])) { B.links[`${p.id}.${l}`] = B.pins[bit]; n++; } app.done('wire'); buzz(15); app.toast(`${n} wires connected to ${b.names.join(', ')}`); changed(); }
+export function wireBus(p) { const b = busFor(p); if (!b) return; app.remember(); let n = 0; for (const [l, bit] of Object.entries(b.map)) if (B.pins[bit] && onBench(B.pins[bit])) { B.links[`${p.id}.${l}`] = B.pins[bit]; n++; } buzz(15); app.toast(`${n} wires connected to ${b.names.join(', ')}`); changed(); }
 export function addPart(type) {
   let spot = null; for (let r = 2; r <= ROWS && !spot; r++) for (const s of PARTS[type].wide ? ['C'] : ['L', 'R']) if (!spot && fits(type, r, s)) spot = [r, s];
   if (!spot) { app.toast('The breadboard is full'); return; }
   app.remember(); const legs = Object.keys(PARTS[type].legs), p = { id: Math.max(0, ...B.parts.map(q => q.id)) + 1, type, row: spot[0], side: spot[1] };
   Object.assign(p, PARTS[type].fresh?.(B.parts.filter(q => q.type === type).length));
-  B.parts.push(p); sel = p; app.done('part'); app.closeSheet(); show(p); changed();
+  B.parts.push(p); sel = p; app.closeSheet(); show(p); changed();
   if (legs.length === 1 || legDir(type, legs[0]) === 'any') legSheet({ p, l: legs[0], key: `${p.id}.${legs[0]}` }); else { const b = busFor(p); if (b && Object.keys(b.map).length >= Math.min(2, legs.length)) wireBus(p); else app.toast('Placed. Drag from a red ring to wire a leg'); }
 }
 export function moveSignal(n, pin) {

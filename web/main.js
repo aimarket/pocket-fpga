@@ -50,7 +50,7 @@ async function start(quiet) {
   R.starting = true; if (!quiet) bench.unselect(); chrome(); const src = text();
   try {
     const info = await app.engine('start', { design: { files: b.files, top: b.top, ports: b.ports }, bench: wiring() }); if (b !== B()) return;
-    Object.assign(R, { on: true, info, f: null, s: {}, last: {}, tx: '', src, test: null }); if (!quiet) { waves.fresh('run'); app.done('run'); buzz(15); } if (S.tab === 'waves') waves.enter(); t0 = performance.now(); if (!looping) loop();
+    Object.assign(R, { on: true, info, f: null, s: {}, last: {}, tx: '', src, test: null }); if (!quiet) { waves.fresh('run'); buzz(15); } if (S.tab === 'waves') waves.enter(); t0 = performance.now(); if (!looping) loop();
   } catch (e) { if (quiet) app.toast(e.message.split('\n')[0]); else { stop(); app.sheet(`<h2>This cannot run here</h2><p>${esc(e.message.split('\n')[0])}</p>${/no model of|port named/.test(e.message) ? `<p>${board().family.blocks}</p>` : ''}`); } } finally { R.starting = false; bench.deck(); code.refresh(); chrome(); if (!quiet) bench.draw(); }
 }
 /** What is held let go: the switches stay as they are. */
@@ -89,7 +89,6 @@ let tt = 0; app.toast = m => { const t = $('#toast'); t.textContent = m; t.class
 let shown = 0; app.sheet = html => { const s = $('#sheet'); if (s.hidden) shown = performance.now(); $('#toast').classList.remove('show'); s.innerHTML = html; s.hidden = $('#shade').hidden = false; s.scrollTop = 0; }; const closeSheet = app.closeSheet = () => { $('#sheet').hidden = $('#shade').hidden = true; $('#sheet').innerHTML = ''; };
 app.tab = t => { code.away(); tree.close(); const was = S.tab; S.tab = t; for (const s of ['code', 'bench', 'waves', 'build']) $(`#${s}`).hidden = s !== t; if (was === 'waves' && t !== 'waves') waves.leave(); chrome(); touch(); if (t === 'bench') { bench.size(); bench.deck(); paintPanels(); } if (t === 'waves') waves.enter(); if (t === 'build') make.draw(); if (t === 'code') { code.open(); code.refresh(); } };
 app.view = v => { S.view = v; $('#pinlist').hidden = v !== 'pins'; $('#cv').style.visibility = v === 'pins' ? 'hidden' : ''; $('#low').hidden = $('#fit').hidden = v === 'pins'; if (v === 'pins') bench.pinlist(); chrome(); };
-app.done = k => { if (!S.done[k]) { S.done[k] = true; touch(); } };
 
 // ---- undo, on the bench
 let undo = []; const keepOf = b => JSON.stringify({ pins: b.pins, parts: b.parts, links: b.links });
@@ -138,11 +137,10 @@ async function test(name) {
 const partsSheet = () => app.sheet(`<h2>Add a part</h2>${[...new Set(Object.values(PARTS).map(k => k.group))].map(h => `<h3>${h}</h3><div class="grid">${Object.entries(PARTS).filter(([, k]) => k.group === h).map(([t, k]) => `<button data-act="addpart" data-v="${t}"><svg viewBox="0 0 24 24">${k.icon}</svg>${k.name}</button>`).join('')}</div>`).join('')}`);
 
 // ---- the menu
-const TRY = [['run', 'Press Run', 'Then flip the switch, or hold S1.'], ['wire', 'Wire a part', 'Drag from a red ring to a gold pin, or tap the ring.'], ['part', 'Add a part', 'It lands on the board and offers a signal.'], ['wave', 'Look at one clock tick', 'In Waves: pinch, or One tick.']];
 const set = (a, n, v, now) => `<div class="li"><span><b>${n}</b></span><div class="chips tight">${v.map(([k, t]) => `<button class="chip ${k === now ? 'on' : ''}" data-act="${a}" data-v="${k}">${t}</button>`).join('')}</div></div>`;
 const menu = () => app.sheet(`<h2>Menu</h2>${board().tx && board().rx ? `<button class="li" data-act="serial"><span><b>Serial terminal</b><small>Pins ${board().tx.pin} and ${board().rx.pin}</small></span></button>` : ''}<button class="li" data-act="shareproj" data-v="${B().id}"><span><b>Share this project</b><small>Opens again in this app</small></span></button><button class="li" data-act="sharev"><span><b>Share the ${code.lang().name}</b><small>${esc(code.file().name)}</small></span></button><button class="li" data-act="sharecst"><span><b>Share the pin list</b><small>The .${board().family.pinsExt} file for ${board().family.pinsFor}</small></span></button>
   ${Object.keys(BOARDS).length > 1 ? set('board', 'Board', Object.values(BOARDS).map(b => [b.id, b.name]), board().id) : ''}${set('sound', 'Sound', [['1', 'On'], ['', 'Off']], S.sound ? '1' : '')}${set('theme', 'Colours', [['', 'Phone’s'], ['light', 'Light'], ['dark', 'Dark']], S.theme || '')}${set('kbd', 'Keys', [['own', code.lang().name], ['sys', 'Phone’s']], S.keys)}
-  <h3>First steps</h3><ol>${TRY.map(([k, a, b]) => `<li class="${S.done[k] ? 'ok' : ''}"><div><b>${a}</b><span>${b}</span></div></li>`).join('')}</ol><button class="li" data-act="about"><span><b>About and licences</b><small>Version ${VERSION}, built ${BUILT}</small></span></button>`);
+  <button class="li" data-act="about"><span><b>About and licences</b><small>Version ${VERSION}, built ${BUILT}</small></span></button>`);
 const theme = () => { if (S.theme) document.documentElement.dataset.theme = S.theme; else delete document.documentElement.dataset.theme; phone?.bars(S.theme ? S.theme === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches); waves.repaint(); };
 
 // ---- the buttons

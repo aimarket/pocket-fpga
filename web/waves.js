@@ -62,7 +62,7 @@ export function enter() { if (W.kind === 'run' && R.info) app.engine('look', { o
 export const leave = () => { if (R.info) app.engine('look', { on: false }).catch(() => {}); };
 export function fresh(kind) { W.kind = kind; W.row = 0; sy = 0; if (kind === 'run') { W.follow = true; W.d = null; W.t0 = 0; W.cur = 0; W.len = 54e6; } else { W.follow = false; W.t0 = 0; W.len = end() * 1.02; W.cur = 0; } if (S.tab === 'waves') draw(); }
 export const state = () => W;
-export function zoom(f, t = W.cur) { if (t < W.t0 || t > W.t0 + W.len) t = W.t0 + W.len / 2; const q = (t - W.t0) / W.len; W.follow = false; W.len *= f; W.len = Math.max(W.kind === 'run' ? 3 : 100, W.len); W.t0 = t - q * W.len; if (W.kind === 'run' && W.len < 100 / 3) app.done('wave'); view(); }
+export function zoom(f, t = W.cur) { if (t < W.t0 || t > W.t0 + W.len) t = W.t0 + W.len / 2; const q = (t - W.t0) / W.len; W.follow = false; W.len *= f; W.len = Math.max(W.kind === 'run' ? 3 : 100, W.len); W.t0 = t - q * W.len; if (W.kind === 'run' && W.len < 100 / 3) view(); }
 export async function jump(d) {
   const r = rows()[W.row]; if (!r) return; W.follow = false; let t = null;
   if (r.clk) t = Math.floor(W.cur + 1e-6) + (d > 0 ? 1 : W.cur % 1 > 1e-6 ? 0 : -1);
@@ -70,7 +70,7 @@ export async function jump(d) {
   else { const e = r.e, k = idx(e, W.cur); t = d > 0 ? e[k + 2] : e[k] < W.cur ? e[k] : e[k - 2]; }
   if (t === null || t === undefined) { app.toast(d > 0 ? 'No later change' : 'No earlier change'); return; } W.cur = Math.max(0, t); if (W.cur < W.t0 || W.cur > W.t0 + W.len) W.t0 = W.cur - W.len / 2; buzz(6); view();
 }
-export function tick() { if (!rows().length) return; W.follow = false; W.len = W.kind === 'run' ? 8 : Math.max(100, end() / 200); W.cur = Math.round(W.cur); W.t0 = W.cur - W.len / 2; app.done('wave'); view(); }
+export function tick() { if (!rows().length) return; W.follow = false; W.len = W.kind === 'run' ? 8 : Math.max(100, end() / 200); W.cur = Math.round(W.cur); W.t0 = W.cur - W.len / 2; view(); }
 export function all() { W.follow = false; W.len = Math.max(end(), 1) * 1.04; W.t0 = 0; view(); }
 export function followLive() { if (!R.on) { app.toast('Press Run first'); return; } if (W.kind !== 'run') fresh('run'); W.len = Math.max(W.len, 13.5e6); W.follow = true; draw(); }
 export function signals() {
