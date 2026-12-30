@@ -10,6 +10,6 @@ with app(320, 560, reduced=True) as a: a.ready(); tour(a, 's')
 # the terms of all the app holds, read in it
 with app() as a:
     a.ready(); a.tap('[data-act=menu]'); a.ms(400); a.tap('[data-act=about]'); a.ms(400); a.shot('about'); a.tap('[data-act=licences]'); a.wait("document.querySelector('#sheet pre')?.textContent.length > 100000"); a.shot('licences')
-    t = a.ev("document.querySelector('#sheet pre').textContent"); missing = [w for w in ('Pedro Maló', 'Apache License', 'symfpu', 'Eigen 3.4.0', 'Pepijn de Vos', 'SIL OPEN FONT LICENSE', 'AFFERO GENERAL PUBLIC LICENSE') if w not in t]; assert not missing, missing
+    t = a.ev("document.querySelector('#sheet pre').textContent"); missing = [w for w in ('Pedro Maló', 'Apache License', 'symfpu', 'Eigen 3.4.0', 'Pepijn de Vos', 'SIL OPEN FONT LICENSE', 'AFFERO GENERAL PUBLIC LICENSE', '0BSD') if w not in t]; assert not missing, missing
     assert a.ev("(e => e.scrollWidth <= e.clientWidth + 1)(document.querySelector('#sheet'))"); a.ev('goBack()')
 print('looks ok')

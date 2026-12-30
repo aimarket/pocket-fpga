@@ -61,7 +61,8 @@ A part, a board or a language is one file to add: [CONTRIBUTING.md](CONTRIBUTING
 
 ## Licence
 
-Copyright 2026 aimarket. Free software under the [GNU Affero General Public License, version 3 only](LICENSE), with no warranty. What you design with it is yours.
+Copyright 2026 aimarket. Free software under the [GNU Affero General Public License, version 3 only](LICENSE), with no warranty. What you design with it is yours,
+and the ideas it gives you to start from are free to reuse with no conditions, not even credit ([0BSD](web/samples/LICENSE)).
 
 It stands on [Silinx](https://github.com/pmnmalo/Silinx) by Pedro Maló (the simulation, the checks, the board's drawing),
 [Yosys](https://github.com/YosysHQ/yosys), [nextpnr](https://github.com/YosysHQ/nextpnr), [Project Apicula](https://github.com/YosysHQ/apicula) and

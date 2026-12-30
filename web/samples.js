@@ -1,4 +1,4 @@
-// The ideas to start from: their files, their parts, and wires by the names in the code.
+// The ideas to start from: their files, their parts, and wires by the names in the code. Free to reuse with no conditions: samples/LICENSE (0BSD).
 import blank from './samples/blank.v'; import knight from './samples/knight.v'; import count from './samples/count.v'; import keypad from './samples/keypad.v'; import pong from './samples/pong.v'; import shout from './samples/shout.v';
 import hello from './samples/hello.v'; import tune from './samples/tune.v'; import breathe from './samples/breathe.v'; import rainbow from './samples/rainbow.v'; import counter from './samples/counter.v'; import counterTb from './samples/counter_tb.v';
 const COLORS = ['red', 'yellow', 'green', 'blue', 'white'], bus = (id, legs, name) => Object.fromEntries(legs.map((l, i) => [`${id}.${l}`, `${name}[${i}]`])), SEG = 'a,b,c,d,e,f,g'.split(',');

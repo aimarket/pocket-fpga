@@ -24,7 +24,7 @@ the engine and the screens name none of them (`tests/plug.test.mjs` fails if one
 - **A board with another maker's chip** (iCE40, ECP5): the same, plus the family's file as `gowin.js`, its place and route in `engine/tools.js`
   (Silinx has the wrappers, `nextpnr-*-io.js`) and its npm package in `build.mjs`. This one is real work, not a copy.
 - **A language**: `languages/<name>.js`, copied from `verilog.js`. It has to be one Silinx's front end reads: Verilog, SystemVerilog, VHDL.
-- **An idea to start from**: its code in `web/samples/`, its bench in `web/samples.js`.
+- **An idea to start from**: its code in `web/samples/`, its bench in `web/samples.js`. Only code of your own: these are free to reuse with no conditions (0BSD).
 
 `tests/extend/` holds one of each (a joystick, the Tang Nano 9K, VHDL), not in the app: `tests/extend.mjs` makes a copy of the app with them.
 Names a project keeps (`led`, `tangnano20k`) are never changed: saved projects are read by them.

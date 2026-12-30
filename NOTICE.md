@@ -13,6 +13,8 @@ It is built from other people's work, whose terms are in THIRD-PARTY-NOTICES.md:
 - **Project Apicula**, by Pepijn de Vos and others: MIT. What is known of Gowin's bitstreams.
 - The fonts **Barlow** and **Inconsolata**: SIL Open Font License 1.1.
 
-What you design with the app is yours: none of these licences covers your own code, nor the `.fs` made of it.
+What you design with the app is yours: none of these licences covers your own code, nor the `.fs` made of it. The ideas the app gives you to
+start from, their code (`web/samples/`) and their benches (`web/samples.js`), are yours to reuse with no conditions, not even credit: they are
+under the BSD Zero Clause License (0BSD, `web/samples/LICENSE`).
 
 Tang Nano is a product of Sipeed, Gowin a trademark of its owner; neither has anything to do with this app.
