@@ -6,7 +6,7 @@ file and one line ([CONTRIBUTING.md](CONTRIBUTING.md)).
 ## First
 
 - [ ] **A `.fs` from the phone on a real Tang Nano 20K**, and what came of it written here. Until then the build is only as good as its tests.
-- [ ] How long a build takes on phones of different ages. On a workstation the running light takes about 20 seconds.
+- [ ] How long a build takes on phones of different ages. The running light takes 17 seconds on a OnePlus 13, and about 20 on a workstation.
 
 ## Next: already tried
 
