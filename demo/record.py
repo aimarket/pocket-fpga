@@ -7,8 +7,13 @@ SEE = """() => { const c = document.querySelector('#gparts canvas'); if (!c?.wid
   for (let y = 0; y < 440 && !ball; y += 7) for (let x = 0; x < 640; x += 7) { const i = at(x, y); if (d[i] > 150 && d[i + 1] > 150 && d[i + 2] < 90) { ball = [x, y]; break; } } for (let x = 0; x < 640; x += 3) { const i = at(x, 449); if (d[i] > 150 && d[i + 2] > 150) { p = x + 45; break; } }
   const was = globalThis.seen; if (!ball || p === null) return null; if (!was || Math.abs(ball[1] - was[1]) > 20) { const v = was && [Math.sign(ball[0] - was[0]), Math.sign(ball[1] - was[1])]; globalThis.seen = ball; globalThis.goes = v; } const v = globalThis.goes; if (!v || v[1] <= 0) return null;
   let x = ball[0] + v[0] * (430 - ball[1]); if (x > 620) x = 1240 - x; if (x < 6) x = 12 - x; const off = x + 7 - p; return Math.abs(off) < 22 ? null : off < 0 ? 'left' : 'right'; }"""
+YELLOW, RED, GREEN, CREAM = '#ffc21a', '#ff5a3c', '#23c16b', '#f4efe4'
 class H(http.server.SimpleHTTPRequestHandler):
-    def translate_path(s, p): p = p.split('?')[0]; return f'{ROOT}/dist/web/{p[5:]}' if p.startswith('/app/') and '..' not in p else f'{ROOT}/demo/stage.html'
+    def translate_path(s, p):
+        p = p.split('?')[0]
+        for at, to in (('/app/', 'dist/web'), ('/barlow/', 'node_modules/@fontsource/barlow/files')):
+            if p.startswith(at) and '..' not in p: return f'{ROOT}/{to}/{p[len(at):]}'
+        return f'{ROOT}/demo/stage.html'
     def log_message(s, *a): pass
 async def main():
     srv = http.server.ThreadingHTTPServer(('127.0.0.1', 0), H); threading.Thread(target=srv.serve_forever, daemon=True).start(); tmp = tempfile.mkdtemp(); shots = []; fast = []; errs = []; speeds = []
@@ -18,7 +23,13 @@ async def main():
         async def frame(m): shots.append((m['metadata']['timestamp'], base64.b64decode(m['data']))); await cdp.send('Page.screencastFrameAck', {'sessionId': m['sessionId']})
         cdp.on('Page.screencastFrame', lambda m: asyncio.ensure_future(frame(m)))
         ms = g.wait_for_timeout; ev = f.evaluate
-        async def say(t, s=''): await g.evaluate("() => document.querySelector('#say').classList.add('off')"); await ms(230); await g.evaluate("([t,s]) => { const e = document.querySelector('#say'); e.children[0].textContent = t; e.children[1].textContent = s; e.classList.remove('off'); }", [t, s])
+        # a colour spreads from the finger behind the phone; over: over it too, what changes under it not seen
+        async def wash(c, over=False): await g.evaluate("([c, x, y, over]) => { const w = document.querySelector('#wash'); w.classList.toggle('over', over); w.style.background = c; return w.animate([{ clipPath: `circle(0px at ${x}px ${y}px)` }, { clipPath: `circle(1150px at ${x}px ${y}px)` }], { duration: 480, easing: 'cubic-bezier(.4,0,.6,1)', fill: 'forwards' }).finished.then(a => { document.body.style.background = c; if (!over) a.cancel(); }); }", [c, *pos, over])
+        async def bare(): await g.evaluate("() => { const w = document.querySelector('#wash'); w.getAnimations().forEach(a => a.cancel()); w.classList.remove('over'); }")
+        async def look(k): await g.evaluate("k => { document.body.className = k; }", k); await ms(60)
+        async def say(t, s='', c=None):
+            if c: asyncio.ensure_future(wash(c))
+            await g.evaluate("() => document.querySelector('#say').classList.add('off')"); await ms(230); await g.evaluate("([t,s]) => { const e = document.querySelector('#say'); e.children[0].textContent = t; e.children[1].textContent = s; e.classList.remove('off'); }", [t, s])
         async def move(x, y, t=320): await g.evaluate("([a,b,x,y,t]) => { const d = document.querySelector('#dot'); d.style.opacity = 1; return d.animate([{ transform: `translate(${a}px,${b}px)` }, { transform: `translate(${x}px,${y}px)` }], { duration: t, easing: 'ease-in-out', fill: 'forwards' }).finished.then(() => 0); }", [*pos, x, y, t]); pos[:] = [x, y]
         async def press(on): await g.evaluate("on => document.querySelector('#dot').classList.toggle('down', on)", on); await cdp.send('Input.dispatchTouchEvent', {'type': 'touchStart' if on else 'touchEnd', 'touchPoints': [{'x': pos[0], 'y': pos[1]}] if on else []})
         async def away(): await g.evaluate("() => { document.querySelector('#dot').style.opacity = 0; }")
@@ -34,7 +45,10 @@ async def main():
             for k in range(1, len(t) + 1): await f.locator('#askq').fill(t[:k]); await ms(110)
             await ms(250); await tap('#askf button', 500)
         async def pace(): speeds.append(round(await ev('fpga.R.f?.speed ?? 0'), 2))
-        await cdp.send('Page.startScreencast', {'format': 'jpeg', 'quality': 93, 'maxWidth': 1080, 'maxHeight': 1920}); await ms(1300 if SHORT else 2300); await g.evaluate("() => document.querySelector('#card').classList.add('off')"); await ms(300 if SHORT else 500)
+        # the first frame is the video's thumbnail: the bench close by, all its lights on; they run, and a colour takes it to where the story starts
+        await ev("() => { fpga.B.links['8.A'] = fpga.B.pins['ext[7]']; document.querySelector('#run').click(); }"); await f.wait_for_function('fpga.R.on && fpga.R.f'); await ev("y => document.querySelector('#cv').dispatchEvent(new WheelEvent('wheel', { deltaY: y, bubbles: true, cancelable: true }))", 100); await to('#deck [data-hold=p11]'); await press(True); await away(); await ms(400); await look('hero'); await ms(500)
+        await cdp.send('Page.startScreencast', {'format': 'jpeg', 'quality': 93, 'maxWidth': 1080, 'maxHeight': 1920}); await ms(700 if SHORT else 1200); await press(False); await ms(800 if SHORT else 1600)
+        await wash(RED, True); a = shots[-1][0]; await look('away'); await ev("() => { delete fpga.B.links['8.A']; document.querySelector('#run').click(); document.querySelector('[data-t=code]').click(); document.querySelector('[data-t=bench]').click(); document.querySelector('#fit').click(); }"); await ms(500); await bare(); await ms(100); fast.append((a, shots[-1][0], 0)); await look(''); await ms(250)
         now = lambda: shots[-1][0]
         async def wire(t):
             q = await g.locator('iframe').bounding_box(); at = lambda p: [q['x'] + p[0], q['y'] + p[1]]; leg = await ev("() => { const r = document.querySelector('#glegs .loose').getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; }")
@@ -54,32 +68,32 @@ async def main():
         async def part(t): x, y = await ev(hit, t); q = await g.locator('iframe').bounding_box(); return q['x'] + x, q['y'] + y
         async def short():
             await say('Wire it by touch', 'An LED to a pin of the FPGA board'); await ms(500); await wire(1000); await ms(700)
-            await tap('#run', 100); await say('Run it', 'Real Verilog, at its real speed'); await f.wait_for_function('fpga.R.on && fpga.R.f'); await drag((120, 640), (120, 482), 450); await away(); await ms(1600); await pace(); await allon(900); await ms(300)
-            await tap('[data-t=code]', 150); await say('Change the code while it runs', 'The strip below is the bench, live'); await away(); await ms(900); await ev("() => { const e = document.querySelector('#src'), i = e.value.indexOf('2_700_000') + 9; e.focus(); e.setSelectionRange(i, i); }"); await ms(500); await tap('[data-key=back]', 300); await away(); await say('Ten times faster'); await ms(1900); await pace(); await ev('goBack()')
-            await tap('[data-t=waves]', 100); await say('See every signal'); await away(); await ms(1500)
-            await tap('[data-t=build]', 200); await say('Build it for the real board', 'Yosys and nextpnr, in the app (sped up)'); await tap('[data-act=build]', 500); await away(); a = now(); await f.wait_for_function('fpga.make.file()', timeout=60000); fast.append((a, now(), 1.3)); await ms(1300)
+            await tap('#run', 100); await say('Run it', 'Real Verilog, at its real speed', GREEN); await f.wait_for_function('fpga.R.on && fpga.R.f'); await drag((120, 640), (120, 482), 450); await away(); await ms(1400); await pace(); await allon(900); await ms(300)
+            await tap('[data-t=code]', 150); await say('Change the code as it runs', 'The strip below is the bench, live', YELLOW); await away(); await ms(900); await ev("() => { const e = document.querySelector('#src'), i = e.value.indexOf('2_700_000') + 9; e.focus(); e.setSelectionRange(i, i); }"); await ms(500); await tap('[data-key=back]', 300); await away(); await say('Ten times faster', 'The bench follows by itself'); await ms(1500); await pace(); await ev('goBack()')
+            await tap('[data-t=waves]', 100); await say('See every signal', c=CREAM); await away(); await ms(1500)
+            await tap('[data-t=build]', 200); await say('Build it for the real board', 'Yosys and nextpnr, in the app (sped up)', RED); await tap('[data-act=build]', 500); await away(); a = now(); await f.wait_for_function('fpga.make.file()', timeout=60000); fast.append((a, now(), 1.3)); await ms(1300)
             a = now(); await f.locator('[data-t=bench]').tap(); await f.locator('#proj').tap(); await ms(450); await f.locator('[data-act=new][data-v=pong]').tap(); await f.wait_for_function('fpga.B.top && !fpga.B.wires'); await ms(300); await f.locator('#run').tap(); await f.wait_for_function('fpga.R.on && fpga.R.f'); await drag((90, 660), (90, 545), 200); await away(); await ms(300); fast.append((a, now(), 0))
-            await say('Even Pong', 'The design draws every pixel'); await play(4); await away(); await pace()
+            await say('Even Pong', 'The design draws every pixel', GREEN); await play(4); await away(); await pace()
         async def full():
             # the running light, on its bench
             await say('The running light', 'LEDs on a breadboard, wired to a Tang Nano 20K'); await ms(1700)
             await say('The last LED has no wire yet', 'Drag one from its leg to a pin'); await ms(500); await wire(1300); await ms(900)
-            await say('Run', 'The design itself runs, at its real speed'); await tap('#run', 200); await f.wait_for_function('fpga.R.on && fpga.R.f'); await away(); await ms(1900); await drag((120, 640), (120, 482)); await away(); await ms(2400); await pace()
+            await say('Run', 'The design itself runs, at its real speed', GREEN); await tap('#run', 200); await f.wait_for_function('fpga.R.on && fpga.R.f'); await away(); await ms(1900); await drag((120, 640), (120, 482)); await away(); await ms(2400); await pace()
             await say('Hold S1: it runs faster'); await to('#deck [data-hold=s1]'); await press(True); await ms(2600); await press(False); await ms(500)
             await say('Flip the switch: it waits'); await tapat(*await part('switch'), 1700); await tapat(*await part('switch'), 700); await say('Press the button: all on'); await allon(1300); await away(); await ms(700); await pace()
             # its code, changed while it runs
-            await tap('[data-t=code]', 300); await say('Change the code while it runs', 'The strip below is the bench, live'); await away(); await ms(1500)
+            await tap('[data-t=code]', 300); await say('Change the code as it runs', 'The strip below is the bench, live', YELLOW); await away(); await ms(1500)
             await ev("() => { const e = document.querySelector('#src'), i = e.value.indexOf('2_700_000') + 9; e.focus(); e.setSelectionRange(i, i); }"); await ms(500); await tap('[data-key=back]', 500); await away(); await say('Ten times faster', 'The bench follows by itself'); await ms(2600); await pace(); await ev('goBack()'); await tap('#undo', 900)
             # files and folders
-            await say('Files and folders', 'They slide in over the code'); await tap('#folders', 700); await tap('#tree [data-act=newdir]', 450); await ask('rtl'); await tap('#trees [aria-label="More for top.v"]', 500); await tap('[data-act=fmove]', 500); await tap('[data-act=moveto][data-v=rtl]', 900); await tap('#trees .on button', 500); await away()
+            await say('Files and folders', 'They slide in over the code', CREAM); await tap('#folders', 700); await tap('#tree [data-act=newdir]', 450); await ask('rtl'); await tap('#trees [aria-label="More for top.v"]', 500); await tap('[data-act=fmove]', 500); await tap('[data-act=moveto][data-v=rtl]', 900); await tap('#trees .on button', 500); await away()
             # the waves, the build
-            await tap('[data-t=waves]', 300); await say('Every signal, as it runs', 'Drag and pinch, like a map'); await away(); await ms(1500); q = await f.locator('#wv').bounding_box(); y = q['y'] + q['height'] / 2; await drag((q['x'] + 130, y), (q['x'] + 330, y)); await ms(300); await tap('[data-act=win]', 500); await tap('[data-act=win]', 900); await away(); await ms(600)
-            await tap('[data-t=build]', 300); await say('Build the file for the real board', 'Yosys and nextpnr, inside the app (sped up)'); await tap('[data-act=build]', 900); await away(); t0 = now(); await f.wait_for_function('fpga.make.file()', timeout=60000); fast.append((t0, now(), 3)); await ms(300); await say('Ready to load', 'A .fs file for the Tang Nano 20K'); await ms(2300)
+            await tap('[data-t=waves]', 300); await say('Every signal, as it runs', 'Drag and pinch, like a map', GREEN); await away(); await ms(1500); q = await f.locator('#wv').bounding_box(); y = q['y'] + q['height'] / 2; await drag((q['x'] + 130, y), (q['x'] + 330, y)); await ms(300); await tap('[data-act=win]', 500); await tap('[data-act=win]', 900); await away(); await ms(600)
+            await tap('[data-t=build]', 300); await say('Build the file for the real board', 'Yosys and nextpnr, inside the app (sped up)', RED); await tap('[data-act=build]', 900); await away(); t0 = now(); await f.wait_for_function('fpga.make.file()', timeout=60000); fast.append((t0, now(), 3)); await ms(300); await say('Ready to load', 'A .fs file for the Tang Nano 20K'); await ms(2300)
             # another idea
-            await tap('[data-t=bench]', 300); await say('More ideas to start from'); await tap('#proj', 900); await tap('[data-act=new][data-v=pong]', 300); await f.wait_for_function("fpga.B.top && !fpga.B.wires"); await ms(500); await tap('#run', 200); await f.wait_for_function('fpga.R.on && fpga.R.f'); await away(); await say('Pong on a VGA screen', 'The design draws every pixel'); await drag((90, 660), (90, 545)); await play(8)
+            await tap('[data-t=bench]', 300); await say('More ideas to start from', c=YELLOW); await tap('#proj', 900); await tap('[data-act=new][data-v=pong]', 300); await f.wait_for_function("fpga.B.top && !fpga.B.wires"); await ms(500); await tap('#run', 200); await f.wait_for_function('fpga.R.on && fpga.R.f'); await away(); await say('Pong on a VGA screen', 'The design draws every pixel', GREEN); await drag((90, 660), (90, 545)); await play(8)
             await away(); await pace()
         await (short if SHORT else full)()
-        await g.evaluate("() => { const c = document.querySelector('#card'); c.children[1].innerHTML = 'Verilog, a bench, waves and a build.<br>All of it offline.<br><small>Built on Silinx, Yosys and nextpnr</small>'; c.classList.remove('off'); }"); await ms(1700 if SHORT else 3000); await cdp.send('Page.stopScreencast'); await ms(200); await b.close()
+        await wash(YELLOW, True); a = shots[-1][0]; await g.evaluate("() => { const [b, s, m] = document.querySelector('#head').children; b.innerHTML = 'Pocket<br>FPGA bench'; s.textContent = 'Verilog on a phone, offline.'; m.textContent = 'Built on Silinx, Yosys and nextpnr'; }"); await look('hero'); await ms(200); await bare(); await ms(100); fast.append((a, shots[-1][0], 0)); await ms(1600 if SHORT else 3000); await cdp.send('Page.stopScreencast'); await ms(200); await b.close()
     srv.shutdown(); shots.sort(key=lambda s: s[0]); lst = open(f'{tmp}/l.txt', 'w'); total = 0
     for i, (t, d) in enumerate(shots):
         open(f'{tmp}/{i}.jpg', 'wb').write(d); dt = (shots[i + 1][0] - t) if i + 1 < len(shots) else 0.5
@@ -88,5 +102,6 @@ async def main():
         if not dt: continue
         total += dt; lst.write(f"file '{i}.jpg'\nduration {dt:.5f}\n")
     lst.close(); subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', '-f', 'concat', '-safe', '0', '-i', f'{tmp}/l.txt', '-vf', 'fps=30,scale=1080:1920:flags=lanczos:out_range=tv,format=yuv420p', '-color_range', 'tv', '-c:v', 'libx264', '-preset', 'fast', '-crf', '20', '-movflags', '+faststart', OUT], check=True); shutil.rmtree(tmp)
-    print(f'{OUT}: {total:.0f} s, {len(shots)} frames, build took {fast[0][1] - fast[0][0]:.1f} s, emulation speeds {speeds}, page errors: {errs or "none"}')
+    subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', '-i', OUT, '-frames:v', '1', OUT.replace('.mp4', '-cover.png')], check=True)
+    print(f'{OUT}: {total:.0f} s, {len(shots)} frames, build took {max(z - a for a, z, s in fast):.1f} s, emulation speeds {speeds}, page errors: {errs or "none"}')
 asyncio.run(main())
