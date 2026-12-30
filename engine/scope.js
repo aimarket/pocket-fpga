@@ -3,15 +3,15 @@
 // small slice of the screen, so that a slow screen has all one could see of any signal. A quick screen that falls in a gap (a slow
 // edge shown with a fast signal) is run again from the runner's kept states: replay(a, b), from cycle a to b.
 import { DIVS, TIMEBASES, createTrace, measure } from '../../Silinx/core/scope.js';
-import { CLOCK } from './board.js';
 /** The changes kept in a burst, the columns of a screen; what a trace shows: low, high, both (too fast to tell), nothing. */
 export const BURST = 4000, PX = 360, LOW = 0, HIGH = 1, BOTH = 2, NONE = 3;
 export const MODES = ['auto', 'normal', 'single'];
-const VOLTS = 3.3, SLOW = 0.005, CY = 1 / CLOCK, RUN_AGAIN = 250, now = () => performance.now();
+const VOLTS = 3.3, SLOW = 0.005, RUN_AGAIN = 250, now = () => performance.now();
 const probe = () => ({ name: null, ex: createTrace({ step: true, keep: 12000 }), co: createTrace({ step: true, keep: 40000 }), gaps: [], a: 0, m: null });
 
-export function scope() {
-  let ch = [probe(), probe()], st = {}, t = 0, fit = 0.1, n = 0, last = null, held = null, armed = 0, ran = -1e9;
+/** hz: the board's clock. */
+export function scope(hz) {
+  const CY = 1 / hz; let ch = [probe(), probe()], st = {}, t = 0, fit = 0.1, n = 0, last = null, held = null, armed = 0, ran = -1e9;
   const on = () => ch.filter(c => c.name), src = () => (ch[st.src === 2 ? 1 : 0].name ? ch[st.src === 2 ? 1 : 0] : on()[0]);
   const tdiv = () => st.tdiv || fit;
   // the gap that keeps [a, b] from being whole, if any
@@ -31,7 +31,7 @@ export function scope() {
   function shown(a, b, replay) {
     if (b - a >= SLOW) return on().map(c => c.co);
     if (!broken(a, b) && on().every(c => c.ex.t[0] <= Math.max(a, 0) + CY)) return on().map(c => c.ex);
-    if (a < 0) return on().map(c => c.ex); const r = replay(Math.floor(a * CLOCK), Math.min(Math.round(t * CLOCK), Math.ceil(b * CLOCK))); return r && r.map(e => { const tr = createTrace({ step: true, keep: 1e6 }); for (let i = 0; i < e.length; i += 2) tr.add(e[i] * CY, e[i + 1] * VOLTS); return tr; });
+    if (a < 0) return on().map(c => c.ex); const r = replay(Math.floor(a * hz), Math.min(Math.round(t * hz), Math.ceil(b * hz))); return r && r.map(e => { const tr = createTrace({ step: true, keep: 1e6 }); for (let i = 0; i < e.length; i += 2) tr.add(e[i] * CY, e[i + 1] * VOLTS); return tr; });
   }
   return {
     set(p) { const was = st; st = { tdiv: p.tdiv, mode: p.mode || 'auto', edge: p.edge, src: p.src }; if (was.mode !== st.mode || was.edge !== st.edge || was.src !== st.src) { armed = t; held = null; last = null; } },
@@ -39,7 +39,7 @@ export function scope() {
     on(k, name) { if (ch[k].name === name) return; ch[k] = probe(); ch[k].name = name; ch[k].a = ch[k].b = t; last = null; },
     arm() { armed = t; held = null; last = null; },
     /** The slice of its slow trace, in cycles. */
-    slice: () => Math.round(Math.max(tdiv() * DIVS, SLOW) * CLOCK / PX / 2),
+    slice: () => Math.round(Math.max(tdiv() * DIVS, SLOW) * hz / PX / 2),
     /** What a frame gave to cycle `end`: e, its burst [cycle, level…], full when it ran out; s, its slices' changes; v, its level now. */
     feed(k, { e, full, s, v }, end) {
       const c = ch[k], { ex, co } = c; t = end * CY;

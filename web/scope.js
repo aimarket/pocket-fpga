@@ -3,7 +3,7 @@
 import { $, B, R, S, app, buzz, esc, touch } from './state.js';
 import { DIVS, TIMEBASES, measureText } from '../../Silinx/core/scope.js';
 import { BOTH, HIGH, MODES, NONE } from '../engine/scope.js';
-import { PROBE } from './parts.js';
+import { PROBE } from '../parts/scope.js';
 const INK = Object.values(PROBE), secs = x => measureText({ period: x }).period, hertz = x => measureText({ frequency: x }).frequency;
 let open = null, marks = null, pinch = null; const pts = new Map(), part = () => B?.parts.find(p => p.id === open && p.type === 'scope');
 export const isOpen = () => !!part();
@@ -36,19 +36,19 @@ export function paint() {
   text('#sct', `${secs(d)}<small>${p.tdiv ? 'a square' : 'auto'}</small>`); text('#scm', { auto: 'Auto<small>always on</small>', normal: 'Normal<small>on an edge</small>', single: 'Single<small>first edge</small>' }[p.mode || 'auto']);
   text('#sce', `CH${p.src === 2 ? 2 : 1} ${p.edge === 'fall' ? '↓' : '↑'}<small>starts at</small>`); $('#sca').hidden = !s?.held; $('#sce').hidden = !!s?.held;
 }
-/** What a frame said of the scopes. */
-export const got = s => { if (s) Object.assign(R.s ||= {}, s); paint(); };
 export function show(id) { open = id; marks = null; paint(); }
 export const close = () => { if (!isOpen()) return false; show(null); return true; };
 
 function set(change, arm) {
   const p = part(); if (!p) return; Object.assign(p, change); if (!p.tdiv) delete p.tdiv; buzz(6); touch(); paint();
-  if (R.info) app.engine('scope', { part: p.id, set: p, arm, live: R.on }).then(s => { if (s) got({ [p.id]: s }); }).catch(() => {});
+  if (R.info) app.engine('scope', { part: p.id, set: p, arm, live: R.on }).then(s => { if (s) { (R.s ||= {})[p.id] = s; paint(); } }).catch(() => {});
 }
 /** The time base a step shorter or longer; 0: its own again. */
-export function time(d) { const p = part(), at = TIMEBASES.indexOf(p.tdiv || R.s?.[p.id]?.tdiv || 1e-3); marks = null; set({ tdiv: d ? TIMEBASES[Math.min(TIMEBASES.length - 1, Math.max(0, at + d))] : undefined }); }
-export const mode = () => set({ mode: MODES[(MODES.indexOf(part().mode || 'auto') + 1) % 3] }), again = () => { marks = null; set({}, true); };
-export function edge() { const p = part(), both = ['CH1', 'CH2'].every(l => B.links[`${p.id}.${l}`]); if (p.edge !== 'fall') set({ edge: 'fall' }); else set({ edge: 'rise', src: both && p.src !== 2 ? 2 : 1 }); }
+function time(d) { const p = part(), at = TIMEBASES.indexOf(p.tdiv || R.s?.[p.id]?.tdiv || 1e-3); marks = null; set({ tdiv: d ? TIMEBASES[Math.min(TIMEBASES.length - 1, Math.max(0, at + d))] : undefined }); }
+const mode = () => set({ mode: MODES[(MODES.indexOf(part().mode || 'auto') + 1) % 3] }), again = () => { marks = null; set({}, true); };
+function edge() { const p = part(), both = ['CH1', 'CH2'].every(l => B.links[`${p.id}.${l}`]); if (p.edge !== 'fall') set({ edge: 'fall' }); else set({ edge: 'rise', src: both && p.src !== 2 ? 2 : 1 }); }
+
+export const acts = { scoff: close, sctime: d => time(+d.v), scmode: mode, scedge: edge, scagain: again };
 
 const cv = $('#sc'), at = e => { const r = cv.getBoundingClientRect(); return Math.min(1, Math.max(0, (e.clientX - r.left) / r.width)); };
 function caught(x) { let best = x, d = 14 / cv.clientWidth; for (const c of R.s?.[open]?.ch || []) if (c) for (let i = 2; i < c.e.length; i += 2) { const q = Math.abs(c.e[i] - x); if (q < d && c.e[i + 1] < BOTH) { d = q; best = c.e[i]; } } return best; }

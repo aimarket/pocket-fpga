@@ -1,5 +1,5 @@
 // Silinx's own examples in Verilog through this engine: read, compiled, run 200 ms, their waves replayed. node tests/examples.mjs
-import fs from 'node:fs'; import path from 'node:path'; import { check } from '../engine/compile.js'; import { assign } from '../engine/board.js'; import { Runner } from '../engine/runner.js'; import { yosys } from './lib.mjs';
+import fs from 'node:fs'; import path from 'node:path'; import { check } from '../engine/compile.js'; import { assign } from '../boards/index.js'; import { Runner } from '../engine/runner.js'; import { yosys } from './lib.mjs';
 const root = new URL('../../Silinx/examples/', import.meta.url).pathname, walk = d => fs.readdirSync(d, { withFileTypes: true }).flatMap(e => (e.isDirectory() ? walk(path.join(d, e.name)) : [path.join(d, e.name)])); let bad = 0; console.log = (l => (...a) => (/yowasp/.test(a[0]) ? 0 : l(...a)))(console.log);
 for (const ex of fs.readdirSync(root).filter(n => fs.statSync(root + n).isDirectory())) {
   const vs = walk(root + ex).filter(f => /\.s?v$/.test(f)); if (!vs.length) continue; const files = vs.map(f => ({ name: path.relative(root + ex, f), text: fs.readFileSync(f, 'utf8') }));

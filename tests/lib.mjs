@@ -1,7 +1,7 @@
 import { runYosysOnce } from '../../Silinx/packages/silinx-fpga/src/synth-open-yosys.js';
 import { runYosys } from '../node_modules/@yowasp/yosys/gen/bundle.js';
 import { check } from '../engine/compile.js';
-import { assign } from '../engine/board.js';
+import { assign } from '../boards/index.js';
 import { Runner } from '../engine/runner.js';
 const err = console.error; console.error = (...a) => (/yowasp/.test(String(a[0])) ? 0 : err(...a));
 export const yosys = (a, f, l) => runYosysOnce(runYosys, a, f, l);

@@ -1,10 +1,10 @@
 // The waves of the run (in cycles) or of a test bench (in ps): drawn from what the engine sends, moved and pinched on what is there while the next comes.
-import { $, B, R, S, app, buzz, esc, touch } from './state.js';
+import { $, B, R, S, app, board, buzz, esc, touch } from './state.js';
 const cv = $('#wv'), W = { t0: 0, len: 40e6, cur: 0, row: 0, follow: true, d: null, kind: 'run' };
 const probe = document.createElement('i'); probe.style.cssText = 'position:absolute;visibility:hidden'; document.body.append(probe);
 let pal = null; const color = v => { probe.style.color = `var(${v})`; return getComputedStyle(probe).color; };
 export const repaint = () => { pal = null; if (S.tab === 'waves') draw(); };
-const unit = () => (W.kind === 'run' ? 1e9 / 27e6 : 1e-3);   // (ns)
+const unit = () => (W.kind === 'run' ? 1e9 / board().hz : 1e-3);   // (ns)
 const end = () => (W.kind === 'run' ? R.f?.cycle || 0 : R.test?.end || 0);
 export const fmt = ns => { const a = Math.abs(ns); return a >= 1e9 ? `${(ns / 1e9).toFixed(3)} s` : a >= 1e6 ? `${(ns / 1e6).toFixed(a < 1e8 ? 2 : 1)} ms` : a >= 1e3 ? `${(ns / 1e3).toFixed(a < 1e5 ? 2 : 1)} µs` : `${a < 100 && a % 1 ? ns.toFixed(1) : Math.round(ns)} ns`; };
 const rows = () => (W.kind === 'run' ? [...(W.d?.clock ? [{ name: W.d.clock, w: 1, clk: true, e: [] }] : []), ...(W.d?.rows || [])] : R.test?.rows || []);

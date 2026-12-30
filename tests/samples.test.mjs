@@ -1,8 +1,9 @@
 // Every idea the app offers: checked clean, run on its bench, doing what it says.
 import test from 'node:test'; import assert from 'node:assert/strict'; import esbuild from 'esbuild';
-import { check } from '../engine/compile.js'; import { assign, bitsOf, FREE, ONBOARD, PARTS } from '../engine/board.js'; import { Runner } from '../engine/runner.js'; import { runTest } from '../engine/testbench.js'; import { yosys } from './lib.mjs';
+import { check } from '../engine/compile.js'; import { assign, boardOf } from '../boards/index.js'; import { bitsOf } from '../engine/ports.js'; import { PARTS } from '../parts/index.js'; import { Runner } from '../engine/runner.js'; import { runTest } from '../engine/testbench.js'; import { yosys } from './lib.mjs';
 const { outputFiles: [o] } = await esbuild.build({ entryPoints: ['web/samples.js'], bundle: true, write: false, format: 'esm', loader: { '.v': 'text' } });
 const { SAMPLES } = await import(`data:text/javascript;base64,${Buffer.from(o.text).toString('base64')}`);
+const { free: FREE, onboard: ONBOARD } = boardOf();
 async function start(k) {
   const s = SAMPLES[k], files = s.files.map(([name, text]) => ({ name, text })), c = check(files); assert.deepEqual(c.diags, [], k); const pins = assign(c.ports), bits = c.ports.flatMap(bitsOf);
   for (const [w, b] of Object.entries(s.wires)) { const [id, leg] = w.split('.'), p = s.parts.find(q => String(q.id) === id); assert.ok(leg in PARTS[p.type].legs && bits.includes(b), `${k}: ${w} ${b}`); }
