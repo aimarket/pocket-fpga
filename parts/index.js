@@ -1,11 +1,11 @@
 // The bench's parts, in the order they are offered. A part is one file here and its line below: nothing else in the app knows it by name.
 //
-// What a part says of itself (only the first five are asked of all):
+// What a part says of itself, asked of all:
 //   name, group    what it is called, and the heading it is offered under        icon   its picture there (24 x 24, strokes)
 //   rows, wide     its height in rows of holes; wide: across the middle          legs   { name: [side: 'L', 'R', or '' its own, row] }
 //   dir            'out' the design drives it, 'in' it drives the design, 'any' it only listens (a probe); or each leg's: { name: … }
 //   svg(p, pen, state)     [what lies under the wires, the part itself] as SVG text; pen: kit.js. data-lv="id.key" on what shines with a light
-// its settings, kept with the project
+// and only where it has any: its settings, kept with the project
 //   low            [text for 1, text for 0]: offers that choice, kept as p.low    colors  true: offers a colour, kept as p.color
 //   fresh(n)       those of a new one, the n-th of its kind                       keep(p) those read from a file, checked
 //   title(p), wire(p, leg)     its name and its wires' colour, when they follow them

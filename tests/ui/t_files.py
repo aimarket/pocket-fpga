@@ -22,4 +22,8 @@ with app() as a:
     with g.expect_file_chooser() as c: a.tap('[data-act=import]')
     c.value.set_files(j); a.ms(300); assert 'not a project' in g.locator('#toast').text_content()
     a.tap('#proj'); a.ms(400); i = a.ev("fpga.B.id"); a.tap(f'[data-act=more][data-v={i}]'); a.tap('[data-act=rename]'); g.locator('#askq').fill('Gate <b>'); a.tap('#askf button'); a.ms(400); assert g.locator('#pname').text_content() == 'Gate <b>'; a.tap(f'[data-act=more][data-v={i}]'); a.shot('f5'); a.tap('[data-act=del]'); a.tap('[data-act=delyes]'); a.ms(200); assert a.ev("fpga.B.name") != 'Gate <b>'; assert a.ev("Object.keys(localStorage).length") == 3, a.ev("Object.keys(localStorage)")
+    # a project for a board this app lacks is refused, not opened wrong
+    a.tap('#proj'); a.ms(400)
+    with g.expect_file_chooser() as c: a.tap('[data-act=import]')
+    open(j, 'w').write(json.dumps({**x, 'board': 'nano9k'})); c.value.set_files(j); a.ms(300); assert 'for a board this app does not have' in g.locator('#toast').text_content()
 print('files ok')

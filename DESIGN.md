@@ -12,7 +12,7 @@ write Verilog, wire parts on a bench, run it, look at the waves, build the `.fs`
 - A real `.fs` for the GW2AR-18C out of the phone.
 
 ## Not goals
-- Programming a board from the phone; other boards; VHDL; Silinx's drawing editors, processors and Systems.
+- Programming a board from the phone; Silinx's drawing editors, processors and Systems.
 - Any change to the Silinx repository (it is read only here; its engines are bundled from it).
 
 ## Approaches
@@ -30,6 +30,14 @@ write Verilog, wire parts on a bench, run it, look at the waves, build the `.fs`
 - Parts are read from their pins' changes, cycle by cycle. Waves: every change recorded within a budget; zoomed in,
   the window is replayed exactly from a snapshot.
 - Projects live on the phone; a project can be shared as a file and opened again.
+
+## Room to grow (30 December 2026)
+Asked: no more parts for now, but a structure that takes more parts, boards, languages and the rest of what Silinx has.
+- **Chosen: plain files.** Each part, board and language is an object in a file of its own, listed in an `index.js`; the engine and the screens loop
+  over the lists. Drawing, touch and simulation of a part sit together in its file.
+- Not chosen: plugins loaded while the app runs (the app is one offline package: nothing to load from), and Silinx's own 353 part descriptions read as
+  they are (made for a mouse and a wide screen: each part here is drawn for a thumb). Its chip models are used (`core/circuit-*.js`).
+- Kept as it was: every saved project, the pins given, the look, the speed.
 
 ## The builder's calls (not asked, the user was away)
 Name and look as the mockup; app id `io.pocketfpga.bench`; Android 10 or later; signed with a key made for it and kept
