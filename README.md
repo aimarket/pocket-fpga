@@ -1,5 +1,7 @@
 # Pocket FPGA bench
 
+<img src="demo/cover.jpg" width="320" alt="The app on a phone: a Tang Nano 20K wired to a breadboard, all eight LEDs lit. An FPGA lab in your pocket.">
+
 An Android app to try out Verilog ideas for the Sipeed Tang Nano 20K anywhere: write it, wire parts to the board on a
 breadboard, run it, look at its waves, and build the board's `.fs`. Everything runs on the phone: the app has no network
 permission at all. For personal use; made on the engines of [Silinx](https://github.com/pmnmalo/Silinx) (see NOTICE.md).
