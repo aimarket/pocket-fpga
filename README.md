@@ -59,7 +59,9 @@ Names a project keeps (`led`, `tangnano20k`) are never changed: saved projects a
 
 ## The demo video
 
-    python3 demo/record.py      # dist/demo.mp4, 76 s: the app in dist/web, driven by touch in Chromium; needs ffmpeg
+    python3 demo/record.py short      # dist/demo-short.mp4, 29 s, to show people; without short: dist/demo.mp4, 78 s
+
+The app in `dist/web`, driven by touch in Chromium; needs ffmpeg. What each shows is `short()` and `full()` there.
 
 ## Tests
 
