@@ -1,7 +1,7 @@
 // The ideas to start from: their files, their parts, and wires by the names in the code. Free to reuse with no conditions: samples/LICENSE (0BSD).
 import blank from './samples/blank.v'; import knight from './samples/knight.v'; import count from './samples/count.v'; import keypad from './samples/keypad.v'; import pong from './samples/pong.v'; import shout from './samples/shout.v';
 import hello from './samples/hello.v'; import tune from './samples/tune.v'; import breathe from './samples/breathe.v'; import rainbow from './samples/rainbow.v'; import counter from './samples/counter.v'; import counterTb from './samples/counter_tb.v';
-import range from './samples/range.v'; import dimmer from './samples/dimmer.v'; import wave from './samples/wave.v'; import turn from './samples/turn.v'; import heat from './samples/heat.v';
+import range from './samples/range.v'; import dimmer from './samples/dimmer.v'; import wave from './samples/wave.v'; import turn from './samples/turn.v'; import heat from './samples/heat.v'; import typed from './samples/typed.v';
 const COLORS = ['red', 'yellow', 'green', 'blue', 'white'], bus = (id, legs, name) => Object.fromEntries(legs.map((l, i) => [`${id}.${l}`, `${name}[${i}]`])), SEG = 'a,b,c,d,e,f,g'.split(','), DIG = ['D1', 'D2', 'D3', 'D4'];
 const buttons = row => [{ id: 11, type: 'button', row, side: 'R' }, { id: 12, type: 'switch', row, side: 'L' }], hold = { '11.Y': 'all', '12.Y': 'hold' };
 export const SAMPLES = {
@@ -20,6 +20,7 @@ export const SAMPLES = {
   dimmer: { name: 'Dimmer', hint: 'A knob’s voltage, read by an ADC', files: [['top.v', dimmer]], parts: [{ id: 1, type: 'bar', row: 2, side: 'C' }, { id: 2, type: 'ad1', row: 12, side: 'C' }, { id: 3, type: 'pot', row: 18, side: 'R' }, { id: 4, type: 'led', color: 'yellow', row: 18, side: 'L' }], wires: { ...bus(1, ['0', '1', '2', '3', '4', '5', '6', '7'], 'bar'), '2.CS': 'adc_cs', '2.SCK': 'adc_sck', '2.D0': 'adc_d0', '2.A0': '#3.OUT', '4.A': 'glow' } },
   wave: { name: 'Sine wave', hint: 'Voltages from a DAC, on the oscilloscope', files: [['top.v', wave]], parts: [{ id: 1, type: 'scope', row: 2, side: 'C' }, { id: 2, type: 'da2', row: 12, side: 'C' }], wires: { '2.SYNC': 'dac_sync', '2.SCLK': 'dac_sclk', '2.DINA': 'dac_dina', '2.DINB': 'dac_dinb', '1.CH1': '#2.VOUTA', '1.CH2': '#2.VOUTB' } },
   turn: { name: 'Motor', hint: 'A stepper motor and two buttons', files: [['top.v', turn]], parts: [{ id: 1, type: 'stepper', row: 2, side: 'C' }, { id: 2, type: 'button', row: 9, side: 'R' }], wires: { ...bus(1, ['IN1', 'IN2', 'IN3', 'IN4'], 'coil'), '2.Y': 'go' } },
+  typed: { name: 'Keyboard', hint: 'Its keys’ numbers on the display', files: [['top.v', typed]], parts: [{ id: 1, type: 'seg4', row: 2, side: 'C' }, { id: 2, type: 'keyboard', row: 12, side: 'C' }], wires: { ...bus(1, SEG, 'seg'), ...bus(1, DIG, 'dig'), '2.CLK': 'ps2_clk', '2.DATA': 'ps2_data' } },
   bench: { name: 'Test bench', hint: 'A counter checked by a simulation', files: [['counter.v', counter], ['counter_tb.v', counterTb]], parts: [], wires: {} },
 };
 /** The ideas a board can run: one may need a clock quick enough, or something the board has. */

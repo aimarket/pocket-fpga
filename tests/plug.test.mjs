@@ -12,7 +12,7 @@ test('each part says what is asked of it, and draws itself', () => {
     assert.ok(k.name && (k.hidden || (k.group && k.icon)) && k.rows > 0 && Object.keys(k.legs).length, id); const p = { id: 7, type: id, row: 3, side: k.wide ? 'C' : 'L', ...k.fresh?.(0) };
     for (const [l, [side, row]] of Object.entries(k.legs)) { assert.ok(['L', 'R', ''].includes(side) && (k.hidden || (row < k.rows && (k.wide ? side : !side))), `${id}.${l}`); assert.match(legDir(id, l), /^(in|out|io|any)$/); if (legDir(id, l) === 'any') assert.ok(k.wire(p, l), `${id}.${l}: a probe has its colour`); }
     for (const low of [false, true]) for (const st of [0, 1]) { const s = k.svg({ ...p, low }, pen(p, RP, k.rows), k.dial ? stateOf(k, st ? k.dial.map(d => d.max) : undefined) : st); assert.equal(s.length, 2, id); assert.ok(!/undefined|NaN/.test(s.join('')), `${id}: ${/.{30}(undefined|NaN).{20}/.exec(s.join(''))?.[0]}`); }
-    const drives = Object.keys(k.legs).some(l => legDir(id, l) === 'in'); if (!k.chip) { if (drives) assert.ok(k.press || k.dial || k.circuit, id); if (k.press || k.dial) assert.ok(k.drive || k.ctl, id); }
+    const drives = Object.keys(k.legs).some(l => legDir(id, l) === 'in'); if (!k.chip) { if (drives) assert.ok(k.press || k.dial || k.circuit || k.steps, id); if (k.press || k.dial) assert.ok(k.drive || k.ctl, id); }
     for (const d of k.dial || []) { assert.ok(d.name && d.step > 0 && d.min <= d.start && d.start <= d.max && (d.max - d.min) % d.step === 0, `${id}: ${d.name}`); for (const v of [d.min, d.start, d.max]) assert.ok(d.say(v) && k.ctl(p, stateOf(k, [v]), 27e6) !== undefined, `${id}: ${d.name} at ${v}`); } if (Object.keys(k.legs).some(l => legDir(id, l) !== 'in')) assert.ok(k.watch || k.circuit, id);
   }
 });

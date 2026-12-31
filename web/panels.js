@@ -3,8 +3,9 @@
 import { R, board } from './state.js';
 import * as scope from './scope.js';
 import * as monitor from './monitor.js';
+import * as keys from './keys.js';
 import { PARTS } from '../parts/index.js';
-const PANELS = { scope, monitor }, all = Object.values(PANELS);
+const PANELS = { scope, monitor, keys }, all = Object.values(PANELS);
 export const panelOpen = () => all.some(x => x.isOpen()), closePanels = () => all.filter(x => x.close()).length > 0, paintPanels = () => all.forEach(x => x.paint());
 export const openPanel = (p, flip) => { const x = PANELS[PARTS[p.type].panel]; x.show(flip && x.isOpen() ? null : p.id); };
 /** What a frame said: of the instruments, { a part's id: its screen }, and of a monitor; the board's own opens with its first picture. */

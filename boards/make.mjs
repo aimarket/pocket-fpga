@@ -51,7 +51,8 @@ for (const b of BOARDS) {
   for (const [is, re] of [['tx', /^(uart_tx|tx|rs232_(dce_)?txd?)$/], ['rx', /^(uart_rx|rx|rs232_(dce_)?rxd?)$/]]) { const r = b.resources.find(x => re.test(x.name) && x.pins.length === 1); if (r) put(is, r, 0, { name: is === 'tx' ? 'Serial out (TX)' : 'Serial in (RX)' }); }
   const [hs, vs, R, G, B] = ['hsync', 'vsync', 'red', 'green', 'blue'].map(n => res(`vga_${n}`)?.pins);
   if (hs && vs && R) { const place = R && part?.pins.find(p => p.onboard && [...R, ...G, ...B, ...hs, ...vs].includes(p.loc)); parts.push({ id: 'vga', type: 'vgaport', name: 'Monitor (VGA)', ...(place && { at: xy(place) }), links: { HS: hs[0], VS: vs[0], ...Object.fromEntries([['R', R], ['G', G], ['B', B]].flatMap(([c, l]) => l.slice(-4).reverse().map((p, i) => [`${c}${3 - i}`, p]))) } }); }
-  for (const p of parts) for (const [l, pin] of Object.entries(p.links)) if (!onboard.some(o => o.pin === pin)) onboard.push({ is: 'part', pin, name: `${p.name}, ${l}`, dir: p.type === 'encoder' ? 'in' : 'out' });
+  const ps2 = ['clk', 'data'].map(n => (res(`ps2_${n}`) || res(`ps2_kbd_${n}`))?.pins[0]); if (ps2[0] && ps2[1]) { const place = part?.pins.find(p => p.onboard && ps2.includes(p.loc)); parts.push({ id: 'ps2', type: 'keyboardport', name: 'Keyboard (PS/2)', ...(place && { at: xy(place) }), links: { CLK: ps2[0], DATA: ps2[1] } }); }
+  for (const p of parts) for (const [l, pin] of Object.entries(p.links)) if (!onboard.some(o => o.pin === pin)) onboard.push({ is: 'part', pin, name: `${p.name}, ${l}`, dir: /^(encoder|keyboardport)$/.test(p.type) ? 'in' : 'out' });
   for (const [r, l] of digits.flatMap((d, i) => [...d.segs.map((p, k) => [p, `Display, ${'abcdefg.'[k]}`]), ...(d.sel ? [[d.sel, `Display, digit ${i}`]] : [])])) if (!onboard.some(o => o.pin === r)) onboard.push({ is: 'part', pin: r, name: l, dir: 'out' });
 
   // its headers: { name: [[package pin, or nothing, what is printed, its number there, x, y]…] }

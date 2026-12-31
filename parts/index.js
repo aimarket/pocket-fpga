@@ -24,7 +24,7 @@
 //   press(state, down, i)      the state after a finger goes down or up; at(x, y): which of its keys (i) is there, -1 none
 //   drive(p, state, w)         the state put on its legs: w.set(leg, level)
 //   dial           its sliders: [{ name, min, max, step, start, say(v) }…]: its state is then where they are, [v…], kept with the project
-//   steps(d)       a knob's turn by one: [[seconds, leg, level]…]                 stays   true: the state stays when the run stops
+//   steps(d)       a knob's turn by one, or what its panel sends: [[seconds, leg, level]…]                 stays   true: the state stays when the run stops
 //   deck(p, sig)   its buttons under the bench: [['p' press, '+' or '-' turn; label, small text]…]
 //   hidden         true: not offered, a board's own (boards/)
 //   dot(p, wired), mini(p)     itself on the strip over the code
@@ -37,6 +37,7 @@ import button from './button.js';
 import slide from './switch.js';
 import dip from './dip.js';
 import keypad from './keypad.js';
+import keyboard, { keyboardport } from './keyboard.js';
 import encoder from './encoder.js';
 import seg7 from './seg7.js';
 import seg4 from './seg4.js';
@@ -59,7 +60,7 @@ import sdcard from './sdcard.js';
 import { CHIPS } from './chips.js';
 
 /** By the name a project keeps: never change one. */
-export const PARTS = { led, rgb, bar, strip, matrix, button, switch: slide, dip, keypad, encoder, seg7, seg4, lcd, oled, vga, buzzer, servo, stepper, logicprobe, voltmeter, scope, lm75, dht11, dht22, sonar, pir, pot, ldr, thermistor, ad1, da2, compare, rc, fgen, ticker, sdcard, vgaport, lcdport, ...CHIPS };
+export const PARTS = { led, rgb, bar, strip, matrix, button, switch: slide, dip, keypad, keyboard, encoder, seg7, seg4, lcd, oled, vga, buzzer, servo, stepper, logicprobe, voltmeter, scope, lm75, dht11, dht22, sonar, pir, pot, ldr, thermistor, ad1, da2, compare, rc, fgen, ticker, sdcard, vgaport, lcdport, keyboardport, ...CHIPS };
 /** A part's state as its file reads it: a number, or where its sliders are, those never moved at their start. */
 export const stateOf = (P, s) => (P.dial ? P.dial.map((d, i) => s?.[i] ?? d.start) : s || 0);
 export const legDir = (type, leg) => { const d = PARTS[type].dir; return typeof d === 'string' ? d : d[leg]; };
