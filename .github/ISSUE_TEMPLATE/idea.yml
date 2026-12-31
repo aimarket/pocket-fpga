@@ -1,0 +1,8 @@
+name: An idea
+description: A board, a part, or anything that would make the app better
+labels: [enhancement]
+body:
+  - type: textarea
+    id: what
+    attributes: { label: What you would like to do, description: "What for, and how you do it today. What is planned is in ROADMAP.md." }
+    validations: { required: true }
