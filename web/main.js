@@ -137,9 +137,9 @@ async function test(name) {
 const partsSheet = () => {
   const of = chip => Object.entries(PARTS).filter(([, k]) => !!k.chip === chip), groups = l => [...new Set(l.map(([, k]) => k.group))].map(h => [h, l.filter(([, k]) => k.group === h)]), say = k => esc(`${k.name} ${k.hint || ''} ${k.group}`.toLowerCase());
   app.sheet(`<h2>Add a part</h2><input class="find" type="search" placeholder="Search, for example shift register" aria-label="Search the parts" autocomplete="off" autocapitalize="off" spellcheck="false">
-   ${groups(of(false)).map(([h, l]) => `<section><h3>${h}</h3><div class="grid">${l.map(([t, k]) => `<button data-act="addpart" data-v="${t}" data-say="${say(k)}"><svg viewBox="0 0 24 24">${k.icon}</svg>${k.name}</button>`).join('')}</div></section>`).join('')}
+   ${groups(of(false)).map(([h, l]) => `<div class="kind"><h3>${h}</h3><div class="grid">${l.map(([t, k]) => `<button data-act="addpart" data-v="${t}" data-say="${say(k)}"><svg viewBox="0 0 24 24">${k.icon}</svg>${k.name}</button>`).join('')}</div></div>`).join('')}
    <h3>Logic chips</h3>${groups(of(true)).map(([h, l]) => `<details><summary>${h}<small>${l.length}</small></summary>${l.map(([t, k]) => `<button class="li" data-act="addpart" data-v="${t}" data-say="${say(k)}"><span><b>${k.name}</b><small>${esc(k.hint)}</small></span></button>`).join('')}</details>`).join('')}`);
-  const find = $('.find'); find.oninput = () => { const w = find.value.toLowerCase().split(/\s+/).filter(Boolean); for (const b of $$('[data-say]')) b.hidden = !w.every(x => b.dataset.say.includes(x)); for (const s of $$('section, details')) if (s.querySelector('[data-say]')) { s.hidden = !s.querySelector('[data-say]:not([hidden])'); if (s.matches('details')) s.open = w.length > 0; } };
+  const find = $('.find'); find.oninput = () => { const w = find.value.toLowerCase().split(/\s+/).filter(Boolean); for (const b of $$('[data-say]')) b.hidden = !w.every(x => b.dataset.say.includes(x)); for (const s of $$('.kind, details')) if (s.querySelector('[data-say]')) { s.hidden = !s.querySelector('[data-say]:not([hidden])'); if (s.matches('details')) s.open = w.length > 0; } };
 };
 
 // ---- the menu
@@ -178,7 +178,7 @@ globalThis.goBack = () => { if (!$('#sheet').hidden) { ACT.close(); return true;
 document.addEventListener('keydown', e => { if (e.key === 'Escape') globalThis.goBack(); });
 document.addEventListener('visibilitychange', () => { if (document.hidden) { st.flush(); hush(); } }); addEventListener('pagehide', st.flush); addEventListener('resize', () => { if (S.tab === 'waves') waves.draw(); });
 new ResizeObserver(() => { bench.size(); if (S.tab === 'waves') waves.draw(); }).observe($('main')); matchMedia('(prefers-color-scheme: dark)').addEventListener('change', theme);
-globalThis.fpga = { S, R, PARTS, get B() { return B(); }, warm: () => warm, make, pinAt: bench.pinAt, waves: waves.state };   // (for tests/ui)
+globalThis.fpga = { S, R, PARTS, get B() { return B(); }, warm: () => warm, make, pinAt: bench.pinAt, legXY: bench.legOn, select: bench.select, connect: (i, l, v) => bench.connect(st.legAt(`${i}.${l}`), v), waves: waves.state };   // (for tests/ui)
 
 addEventListener('error', e => app.toast(`Something went wrong: ${e.message}`)); addEventListener('unhandledrejection', e => app.toast(`Something went wrong: ${e.reason?.message || e.reason}`));
 st.loadS(); code.keys(); theme(); const list = st.list(); openP(list.find(b => b.id === S.cur) || list[0] || ofSample('knight')); app.tab(S.tab); setTimeout(() => yosys.postMessage({ warm: true }), 200); document.fonts?.ready.then(waves.repaint);
