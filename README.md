@@ -5,16 +5,42 @@
 An FPGA lab for an Android phone. Write Verilog, wire LEDs, sensors, logic chips and screens to an emulated board, a Sipeed Tang Nano 20K or one
 of 46 more, run it, look at its waves, and build the board's real file. **All of it on the phone, offline: the app has no network permission at all.**
 
-| Wire it by touch | Run it | Change the code as it runs |
+### On the bench
+
+| Wire it by touch | Run it | Add parts |
 |:-:|:-:|:-:|
-| <img src="demo/wire.gif" width="240" alt="A finger drags a wire from an LED's leg to a pin of the board"> | <img src="demo/run.gif" width="240" alt="The running light on eight LEDs; held buttons make it faster, then light them all"> | <img src="demo/code.gif" width="240" alt="A zero is deleted in the code and the lights run ten times faster"> |
-| The magnifier finds the pin | Your own Verilog, simulated clock by clock | The bench follows by itself |
-| **See every signal** | **Measure on a scope** | **Build the `.fs`** |
-| <img src="demo/waves.gif" width="240" alt="The waves of the running design, zoomed in and dragged"> | <img src="demo/scope.gif" width="240" alt="An oscilloscope on the breadboard shows two breathing lights"> | <img src="demo/build.gif" width="240" alt="The build ends with the file ready and the design's size and speed"> |
-| Down to a single clock tick | Two probes, on any pin | Yosys and nextpnr, in the app (sped up here) |
-| **Add parts** | **Files and folders** | **Even Pong** |
-| <img src="demo/part.gif" width="240" alt="An LED bar is picked from the list of parts and placed on the breadboard"> | <img src="demo/files.gif" width="240" alt="A folder is made and a file moved into it"> | <img src="demo/pong.gif" width="240" alt="Pong played with two buttons on a VGA screen"> |
-| 37 kinds, from an LED to an SD card, and 201 logic chips | In a drawer over the code | The design draws every pixel |
+| <img src="demo/wire.gif" width="240" alt="A finger drags a wire from an LED's leg to a pin of the board"> | <img src="demo/run.gif" width="240" alt="The running light on eight LEDs; held buttons make it faster, then light them all"> | <img src="demo/part.gif" width="240" alt="An LED bar is picked from the list of parts and placed on the breadboard"> |
+| The magnifier finds the pin | Your own Verilog, simulated clock by clock | 37 kinds, from an LED to an SD card |
+| **Logic chips** | **Sensors** | **Things that move** |
+| <img src="demo/chips.gif" width="240" alt="A decade counter is found by name, wired to a clock and an LED bar, and runs"> | <img src="demo/sensor.gif" width="240" alt="A finger moves the distance on a slider and the digits follow"> | <img src="demo/motor.gif" width="240" alt="A stepper motor turns while a button is held, and back with another"> |
+| 201 of them, wired leg to leg | A slider sets what they sense, as it runs | A stepper motor here, a servo too |
+| **A keyboard** | **A serial terminal** | **Even Pong** |
+| <img src="demo/keyboard.gif" width="240" alt="Keys are pressed on a PS/2 keyboard and their codes show on the digits"> | <img src="demo/serial.gif" width="240" alt="The words hello, park are sent and come back in capitals"> | <img src="demo/pong.gif" width="240" alt="Pong played with two buttons on a VGA screen"> |
+| PS/2, with the codes a real one sends | The design's own UART, at its own speed | The design draws every pixel |
+
+### In the code
+
+| Change it as it runs | Mistakes, found as you type | Files and folders |
+|:-:|:-:|:-:|
+| <img src="demo/code.gif" width="240" alt="A zero is typed in the code and the lights run ten times faster"> | <img src="demo/fix.gif" width="240" alt="The line without its semicolon is marked, and one tap adds it"> | <img src="demo/files.gif" width="240" alt="A folder is made and a file moved into it"> |
+| The bench follows by itself | The small ones, one tap to fix | In a drawer over the code |
+
+### What the design does
+
+| See every signal | Measure on a scope | Test benches |
+|:-:|:-:|:-:|
+| <img src="demo/waves.gif" width="240" alt="The waves of the running design, zoomed in and dragged"> | <img src="demo/scope.gif" width="240" alt="An oscilloscope on the breadboard shows two breathing lights"> | <img src="demo/test.gif" width="240" alt="A test bench runs, says all is right, and shows its waves"> |
+| Down to a single clock tick | Two probes, on any pin | What it prints, then its waves |
+
+### Boards and projects
+
+| Pick a board | Import a project | Export it |
+|:-:|:-:|:-:|
+| <img src="demo/boards.gif" width="240" alt="The running light moves from a Tang Nano 20K to a Basys 3 and runs there"> | <img src="demo/import.gif" width="240" alt="A zip is imported: its board and pins are found, and it runs"> | <img src="demo/export.gif" width="240" alt="The project is made into a zip for Silinx"> |
+| The project moves to it, pins and all | A zip from GitHub, with its board and pins | To go on in Silinx, on a computer |
+| **Plan the pins** | **Build the board's file** | **Light or dark** |
+| <img src="demo/pins.gif" width="240" alt="A signal of the list of pins is given another pin"> | <img src="demo/build.gif" width="240" alt="The build ends with the file ready and the design's size and speed"> | <img src="demo/dark.gif" width="240" alt="The app's menu changes its colours to dark ones"> |
+| Every signal and its pin, in a list | Yosys and nextpnr, in the app (sped up here) | As the phone, or as you like |
 
 ## Get it
 
@@ -47,6 +73,8 @@ installs over the old one and keeps the projects.
 - **The boards**: each with its own LEDs, buttons, switches, displays, VGA and keyboard sockets, and its headers' pins.
 
 ## The boards
+
+<img src="demo/boards.jpg" alt="The 47 boards as the app draws them, from the Tang Nano 20K to the DE2-115">
 
 | Chip | Run on the bench, and their file built on the phone |
 |---|---|

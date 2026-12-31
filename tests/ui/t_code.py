@@ -9,7 +9,7 @@ with app() as a:
     a.run(); a.ms(300); x, y = a.at('#hl > div:nth-child(11)'); g.touchscreen.tap(x - 60, y); a.ms(200); assert a.ev("document.querySelector('#kb').hidden") is False; a.shot('c1')
     caret('STEP = HZ / 10'); key('<-'); a.ms(60); a.shot('c2'); a.wait("fpga.R.src.includes('STEP = HZ / 1;') && !fpga.R.starting", 6000); a.ms(300); assert a.ev("fpga.R.on"); assert err() == []; assert a.ev("fpga.R.f.speed") > 0
     # a missing ; said on its line, put back by one tap
-    caret('reg        dir = 0;'); key('<-'); a.wait("fpga.B.diags.length === 1"); a.ev("goBack()"); a.ms(200); a.shot('c3'); assert 'Line 16: a ; is missing' in g.locator('#errbar').text_content(); assert a.ev("fpga.R.on"); a.tap('[data-act=fix]'); a.wait("fpga.B.diags.length === 0"); assert 'reg        dir = 0;' in src()
+    caret('reg        dir = 0;'); key('<-'); a.wait("fpga.B.diags.length === 1"); a.ev("goBack()"); a.ms(200); a.shot('c3'); assert 'Line 16: a ; is missing' in g.locator('#errbar').text_content(); assert a.ev("fpga.R.on"); a.tap('[data-act=fix]'); assert g.locator('#errbar').is_hidden(); a.wait("fpga.B.diags.length === 0"); assert 'reg        dir = 0;' in src()
     # suggestions, snippets, a new line's indent, undo
     caret('dir = 0;'); key('\n'); key('r', 'e', 'g', ' '); assert a.ev("document.querySelector('#src').value.includes('dir = 0;\\n  reg ')"); key('t', 'i'); a.tap('#sg [data-word=tick]'); assert '  reg tick' in src(); key('^', 'x', '123', '2', '123', 'a', ';'); a.ms(300); assert '  reg tickX2a;' in src(), src()[600:700]; a.shot('c4')
     n = 0

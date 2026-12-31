@@ -37,7 +37,7 @@ function fixOf(d) {
   if (!d || !/expected ';'/.test(d.message)) return null; const f = B.files.find(x => x.name === d.file), of = f && langOf(f.name); if (!of?.whole) return null; const ls = f.text.split('\n');
   for (let i = d.line - 1; i >= Math.max(0, d.line - 6); i--) { const t = bare(of, ls[i]).trimEnd(); if (i === d.line - 1 && !/after/.test(d.message)) continue; if (t.trim()) return of.whole.test(t) ? null : { i, file: f }; } return null;
 }
-export function fix() { const x = fixOf(errors()[0]); if (!x) return; const n = B.files.indexOf(x.file); if (n !== cur) open(n); remember(); const ls = src.value.split('\n'); ls[x.i] = ls[x.i].replace(new RegExp(`(\\s*${lang().comment.source})?$`), m => `;${m}`); src.value = ls.join('\n'); edited(); buzz(10); }
+export function fix() { const d = errors()[0], x = fixOf(d); if (!x) return; B.diags = B.diags.filter(o => o !== d); const n = B.files.indexOf(x.file); if (n !== cur) open(n); remember(); const ls = src.value.split('\n'); ls[x.i] = ls[x.i].replace(new RegExp(`(\\s*${lang().comment.source})?$`), m => `;${m}`); src.value = ls.join('\n'); edited(); buzz(10); }
 export function chromeCode() {
   const d = errors()[0], bar = $('#errbar'), x = fixOf(d), line = x ? x.i + 1 : d?.line, here = d?.file === file().name; bar.hidden = !d || (typing && here && Math.abs(caretLine() - line + 1) <= 1);
   if (d) bar.innerHTML = `<span>${here ? '' : `${esc(label(B, d.file))}, `}Line ${line}: ${esc(x ? 'a ; is missing at the end' : d.message)}</span>${x ? '<button data-act="fix">Fix it</button>' : '<button data-act="problem">Show</button>'}`;

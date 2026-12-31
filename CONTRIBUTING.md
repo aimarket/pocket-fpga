@@ -40,7 +40,8 @@ Names a project keeps (`led`, `tangnano20k`) are never changed: saved projects a
 ## The demo video and the clips
 
     python3 demo/record.py short      # dist/demo-short.mp4, 29 s, to show people; without short: dist/demo.mp4, 77 s
-    python3 demo/record.py clips      # demo/*.gif, those of the README
+    python3 demo/record.py clips      # demo/*.gif, those of the README (clips wire run: only those two)
+    python3 demo/boards.py            # demo/boards.jpg, the picture of all the boards
 
 The app in `dist/web`, driven by touch in Chromium; needs ffmpeg. What each shows is `short()`, `full()` and `clips()` there. The first
 frame is what most places show as the thumbnail, so it is made as one (`.hero` in `demo/stage.html`); it is also saved beside the video, `…-cover.png`.
