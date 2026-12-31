@@ -2,7 +2,7 @@
 // node tests/extend.mjs FOLDER    (then tests/ui/t_extend.py on FOLDER/app/dist/web)
 import fs from 'node:fs'; import path from 'node:path'; import { execFileSync } from 'node:child_process';
 const here = path.resolve(import.meta.dirname, '..'), to = path.resolve(process.argv[2], 'app'); fs.mkdirSync(to, { recursive: true });
-for (const f of ['parts', 'boards', 'circuits', 'languages', 'engine', 'web', 'tests', 'build.mjs', 'package.json', 'LICENSE', 'NOTICE.md', 'THIRD-PARTY-NOTICES.md']) fs.cpSync(`${here}/${f}`, `${to}/${f}`, { recursive: true });
+for (const f of ['parts', 'boards', 'circuits', 'languages', 'engine', 'web', 'tests', 'android/src', 'build.mjs', 'package.json', 'LICENSE', 'NOTICE.md', 'THIRD-PARTY-NOTICES.md']) fs.cpSync(`${here}/${f}`, `${to}/${f}`, { recursive: true });
 for (const [a, b] of [[`${here}/node_modules`, `${to}/node_modules`], [path.resolve(here, '../Silinx'), path.resolve(to, '../Silinx')]]) if (!fs.existsSync(b)) fs.symlinkSync(a, b);
 const line = (f, a, b) => { const t = fs.readFileSync(`${to}/${f}`, 'utf8'); if (t.split(a).length !== 2) throw new Error(`${f}: no place for ${b}`); fs.writeFileSync(`${to}/${f}`, t.replace(a, b)); };
 fs.copyFileSync(`${here}/tests/extend/joystick.js`, `${to}/parts/joystick.js`); line('parts/index.js', '\n/** By the name', "import joystick from './joystick.js';\n\n/** By the name"); line('parts/index.js', ' scope, ', ' joystick, scope, ');
