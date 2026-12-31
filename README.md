@@ -65,8 +65,9 @@ chips of the 74 and 4000 series, from a 7400 to FIFOs.
   ([it is first on the roadmap](ROADMAP.md)); if you try one, please say how it went.
 - It knows Verilog only, and of the boards not their HDMI, SDRAM, audio or network chips.
 - Of Gowin's own blocks the bench runs the PLL (rPLL). Most memories and multipliers written as such can be built, not run; plain Verilog ones run.
-- A design too large to run at the board's clock runs in slow motion, and the top line says how fast. On a board of 100 MHz or more, most do: a
-  slower clock made in the design does not help, the bench runs every tick of the board's.
+- A design too large to run at the board's clock runs in slow motion, and the top line says how fast. The faster the board's
+  clock, the sooner: on a workstation the breathing lights run at 92 % of their speed on a Basys 3 (100 MHz) and 71 % on a Zybo Z7 (125 MHz), and a
+  phone is slower. A slower clock made in the design does not help: the bench runs every tick of the board's.
 - Left out: chips that join wires either way (4016, 4051, 4066 and the like), loose resistors and capacitors, and boards with a processor (Arduino,
   Pico, ESP32). [Silinx](https://github.com/pmnmalo/Silinx) has them.
 - The app takes about 155 MB, most of it what is known of the chips.
