@@ -18,9 +18,12 @@ waves, and build the board's real `.fs` file. **All of it on the phone, offline:
 
 ## Get it
 
-Download the APK from the [releases](https://github.com/aimarket/pocket-fpga/releases) on the phone, open it, and allow "install unknown apps"
-when asked. It needs Android 10 or later, with Android System WebView 137 or later (2025; the Play Store keeps it up to date). A newer APK
+Download the APK of the [latest release](https://github.com/aimarket/pocket-fpga/releases/latest) on the phone, open it, and allow "install unknown
+apps" when asked. It needs Android 10 or later, with Android System WebView 137 or later (2025; the Play Store keeps it up to date). A newer APK
 installs over the old one and keeps the projects.
+
+**More boards and parts:** the [2.0 beta](https://github.com/aimarket/pocket-fpga/releases/tag/v2.0.0-beta) has 47 boards, 37 kinds of parts and 201
+logic chips. It takes 155 MB, not 26. It installs over this one and keeps the projects, but going back means uninstalling it, which deletes them.
 
 ## What it does
 
