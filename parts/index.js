@@ -24,6 +24,7 @@
 //   drive(p, state, w)         the state put on its legs: w.set(leg, level)
 //   steps(d)       a knob's turn by one: [[seconds, leg, level]…]                 stays   true: the state stays when the run stops
 //   deck(p, sig)   its buttons under the bench: [['p' press, '+' or '-' turn; label, small text]…]
+//   hidden         true: not offered, a board's own (boards/)
 //   dot(p, wired), mini(p)     itself on the strip over the code
 import led from './led.js';
 import rgb from './rgb.js';
@@ -37,14 +38,14 @@ import keypad from './keypad.js';
 import encoder from './encoder.js';
 import seg7 from './seg7.js';
 import seg4 from './seg4.js';
-import lcd from './lcd.js';
+import lcd, { lcdport } from './lcd.js';
 import oled from './oled.js';
-import vga from './vga.js';
+import vga, { vgaport } from './vga.js';
 import buzzer from './buzzer.js';
 import servo from './servo.js';
 import scope from './scope.js';
 import { CHIPS } from './chips.js';
 
 /** By the name a project keeps: never change one. */
-export const PARTS = { led, rgb, bar, strip, matrix, button, switch: slide, dip, keypad, encoder, seg7, seg4, lcd, oled, vga, buzzer, servo, scope, ...CHIPS };
+export const PARTS = { led, rgb, bar, strip, matrix, button, switch: slide, dip, keypad, encoder, seg7, seg4, lcd, oled, vga, buzzer, servo, scope, vgaport, lcdport, ...CHIPS };
 export const legDir = (type, leg) => { const d = PARTS[type].dir; return typeof d === 'string' ? d : d[leg]; };

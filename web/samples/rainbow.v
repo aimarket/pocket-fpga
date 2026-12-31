@@ -4,8 +4,9 @@ module top (
   input  wire s1,           // hold: faster
   output reg  ws2812 = 0    // the colour LED's one wire
 );
-  localparam BIT = 34;      // 1.26 us
-  localparam GAP = 8000;    // 0.3 ms
+  localparam HZ  = 27_000_000;    // the clock
+  localparam BIT = HZ / 800_000;  // 1.25 us
+  localparam GAP = HZ / 3_333;    // 0.3 ms
 
   // where on the wheel: 0 to 767
   reg [17:0] slow = 0;
@@ -24,8 +25,8 @@ module top (
   // 24 bits, green first: a long pulse is a 1
   reg [23:0] sh  = 0;
   reg [4:0]  n   = 0;
-  reg [5:0]  t   = 0;
-  reg [12:0] gap = GAP;
+  reg [7:0]  t   = 0;
+  reg [15:0] gap = GAP;
   always @(posedge clk)
     if (gap != 0) begin
       gap    <= gap - 1;
@@ -34,7 +35,7 @@ module top (
       n      <= 0;
       t      <= 0;
     end else begin
-      ws2812 <= t < (sh[23] ? 21 : 10);
+      ws2812 <= t < (sh[23] ? BIT * 6 / 10 : BIT * 3 / 10);
       if (t == BIT - 1) begin
         t  <= 0;
         sh <= sh << 1;

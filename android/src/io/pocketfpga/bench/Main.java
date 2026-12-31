@@ -9,6 +9,7 @@ import android.content.pm.PackageInfo;
 import android.net.Uri;
 import android.os.Bundle;
 import android.provider.MediaStore;
+import android.util.Base64;
 import android.util.Log;
 import android.view.View;
 import android.view.Window;
@@ -114,26 +115,28 @@ public class Main extends Activity {
 
   /** What the page asks of the phone (web/main.js, web/make.js); on a thread of its own. */
   class Phone {
-    @JavascriptInterface public void share(String name, String type, String text) {
+    /** What the page hands over: text as it is, a file of bytes in base 64. */
+    private byte[] bytes(String text, boolean coded) { return coded ? Base64.decode(text, Base64.DEFAULT) : text.getBytes(StandardCharsets.UTF_8); }
+    @JavascriptInterface public void share(String name, String type, String text, boolean coded) {
       try {
         File dir = new File(getCacheDir(), "out");
         dir.mkdirs();
         File f = new File(dir, plain(name));
-        Files.write(f.toPath(), text.getBytes(StandardCharsets.UTF_8));
+        Files.write(f.toPath(), bytes(text, coded));
         Uri u = new Uri.Builder().scheme("content").authority("io.pocketfpga.bench.files").path(f.getName()).build();
         Intent i = new Intent(Intent.ACTION_SEND).setType(type).putExtra(Intent.EXTRA_STREAM, u).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
         i.setClipData(ClipData.newRawUri(f.getName(), u));
         runOnUiThread(() -> startActivity(Intent.createChooser(i, f.getName())));
       } catch (IOException e) { say(R.string.failed); }
     }
-    @JavascriptInterface public void save(String name, String text) {
+    @JavascriptInterface public void save(String name, String text, boolean coded) {
       ContentValues v = new ContentValues();
       v.put(MediaStore.Downloads.DISPLAY_NAME, plain(name));
       v.put(MediaStore.Downloads.MIME_TYPE, "application/octet-stream");
       Uri u = getContentResolver().insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, v);
       try (OutputStream o = u == null ? null : getContentResolver().openOutputStream(u)) {
         if (o == null) throw new IOException();
-        o.write(text.getBytes(StandardCharsets.UTF_8));
+        o.write(bytes(text, coded));
         say(R.string.saved);
       } catch (IOException e) { if (u != null) getContentResolver().delete(u, null, null); say(R.string.failed); }
     }

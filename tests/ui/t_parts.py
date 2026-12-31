@@ -3,7 +3,7 @@ import json
 with app() as a:
     a.ready(); g = a.g
     # each kind added on an empty bench, moved to its place, drawn, selected, removed
-    a.sample('blank'); kinds = a.ev("Object.keys(fpga.PARTS).filter(k => !fpga.PARTS[k].chip)"); assert len(kinds) >= 18, len(kinds)
+    a.sample('blank'); kinds = a.ev("Object.keys(fpga.PARTS).filter(k => !fpga.PARTS[k].chip && !fpga.PARTS[k].hidden)"); assert len(kinds) >= 18, len(kinds)
     for i, k in enumerate(kinds):
         a.tap('#add'); a.ms(360); (a.shot('p0') if not i else None); a.tap(f'[data-act=addpart][data-v={k}]'); a.ms(120); assert a.ev("fpga.B.parts.at(-1).type") == k, k
         a.ev("goBack()"); a.ms(30); a.ev("goBack()"); assert a.ev("document.querySelector('#add').hidden") is False

@@ -13,7 +13,7 @@ svg{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-lin
 header{display:flex;align-items:center;gap:4px;height:52px;padding:0 6px 0 14px;border-bottom:1px solid var(--line);flex:none}
 #proj{display:flex;align-items:center;gap:4px;height:44px;margin-right:auto;font-size:18px}
 #proj b{font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#proj svg{width:16px;flex:none}
-#pill{height:44px;padding:0 8px;font-weight:600;font-size:14px;color:var(--ok);white-space:nowrap}#pill.bad{color:var(--red)}#pill.warn{color:var(--warn)}
+#pill{flex:none;height:44px;padding:0 8px;font-weight:600;font-size:14px;color:var(--ok);white-space:nowrap}#pill.bad{color:var(--red)}#pill.warn{color:var(--warn)}
 .ico{width:44px;height:44px;display:grid;place-items:center}.ico svg{width:22px}.ico:disabled{opacity:.3}
 main{flex:1;position:relative;min-height:0}
 section{position:absolute;inset:0;display:flex;flex-direction:column}
@@ -81,8 +81,8 @@ nav button svg{width:24px;height:24px}nav button.on{color:var(--on)}
 .two{display:flex;gap:6px;padding-bottom:10px}.two button{flex:1;height:44px;border-radius:12px;background:var(--soft);font-weight:600;font-size:15px}.two .on{box-shadow:inset 0 0 0 2.5px var(--ink)}
 .btns{display:flex;gap:8px}.btns button{flex:1;height:48px;border-radius:12px;background:var(--soft);font-weight:600}.btns .pri{background:var(--ink);color:var(--bg)}.btns .del{color:var(--red)}
 .sw{display:flex;gap:6px;padding-bottom:10px}.sw button{flex:1;height:44px;border-radius:12px;background:var(--c);border:3px solid var(--bg)}.sw button:last-child{background-clip:padding-box;box-shadow:inset 0 0 0 1.5px var(--dim)}.sw .on,.sw .on:last-child{box-shadow:0 0 0 3px var(--ink)}
-#deck{display:flex;gap:8px}
-#deck button{flex:1;height:64px;border-radius:14px;background:var(--soft);font-weight:700;font-size:17px;line-height:1.15;touch-action:none}#deck small{display:block;font-size:13px;font-weight:500;color:var(--dim)}
+#deck{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none}
+#deck button{flex:1 0 62px;padding:0 4px;height:64px;border-radius:14px;background:var(--soft);font-weight:700;font-size:17px;line-height:1.15;touch-action:none}#deck small{display:block;font-size:13px;font-weight:500;color:var(--dim)}
 #deck .on{background:var(--mat);color:#fff}#deck .on small{color:#fff}
 #pinlist{position:absolute;inset:0;overflow:auto;background:var(--bg);padding:66px 14px 90px}
 #pinlist h3,#sheet h3{margin:16px 0 4px;font-size:15px;font-weight:600;color:var(--dim)}
@@ -96,6 +96,8 @@ nav button svg{width:24px;height:24px}nav button.on{color:var(--on)}
 #scope:has(+#deck[hidden]) .kn{padding-bottom:24px}
 .kn{display:grid;grid-template-columns:44px 1.15fr 44px 1.2fr 1fr;gap:6px;padding:8px 10px 10px}.kn button{height:48px;border-radius:12px;background:#ffffff1f;font-weight:700;font-size:16px;line-height:1.1;white-space:nowrap}.kn small{display:block;font-size:12.5px;font-weight:500;color:#c3ccd4}.kn #sca{background:#fff;color:#0f151b}#sca small{color:#525c66}
 .wiring>#seg,.wiring>#fit,.wiring>#low{opacity:0;pointer-events:none}
+.boards{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:10px 0}.boards button{text-align:left;border-radius:14px;background:var(--soft);padding:8px 10px 10px;min-width:0}.boards .on{box-shadow:inset 0 0 0 2.5px var(--ink)}.boards .pic{display:grid;place-items:center;height:104px;margin-bottom:6px}.boards img{max-width:100%;max-height:104px;display:block;border-radius:4px}.boards b{display:block;font-size:16px;line-height:1.2}.boards small{display:block;color:var(--dim);font-size:13.5px;line-height:1.25;margin-top:2px}
+#monitor{position:relative;width:100%;background:#151d25;color:#fff;box-shadow:0 -3px 14px #0005}#monitor+#deck,#monitor+#scope{box-shadow:none}#monitor .hd{display:flex;align-items:center;height:40px;padding-left:12px;font-weight:600}#monitor .hd span{flex:1}#monitor .hd button{width:46px;height:40px;display:grid;place-items:center}#monitor .hd svg{width:22px}#mon{display:block;width:min(100%,46vh*4/3);margin:0 auto;aspect-ratio:4/3;background:#000;image-rendering:pixelated}
 /* waves */
 #wtop{display:flex;align-items:center;height:54px;border-bottom:1px solid var(--line);padding:0 4px;flex:none}#wtop button{width:46px;height:46px;display:grid;place-items:center}#wtop svg{width:22px}#wt{flex:1;text-align:center;font-weight:600;font-size:15px;line-height:1.2}#wt small{display:block;color:var(--dim);font-size:13px;font-weight:500}
 #wv{flex:1;width:100%;min-height:0;touch-action:none;display:block}

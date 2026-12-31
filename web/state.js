@@ -41,9 +41,12 @@ export const agree = (type, leg, b) => { const d = bitDir(b), l = legDir(type, l
 export const legsAll = () => B.parts.flatMap(p => Object.keys(PARTS[p.type].legs).map(l => ({ p, l, key: `${p.id}.${l}` })));
 export const clock = () => portAt(board().clock?.pin);
 export const onBench = pin => board().free.includes(pin);
-export const printed = pin => (pin ? `Pin ${pin}` : 'No pin');
+/** A pin as the board has it printed: 'pin 73', 'JA1', 'LED0'. */
+export const where = pin => { const h = board().header.find(p => p.id === pin), g = h?.g ?? board().onboard[pin]?.label ?? pin; return /^\d+$/.test(g) || (!h && !board().onboard[pin]) ? `pin ${g}` : g; }, printed = pin => (pin ? where(pin).replace(/^p/, 'P') : 'No pin');
+/** A part of the bench's, or the board's own, by its name. */
+export const partOf = id => B.parts.find(q => String(q.id) === String(id)) || board().parts.find(q => q.id === id);
 /** The ports of the code as they are now: the pins follow. */
-export function setPorts(ports) { if (JSON.stringify(ports) === JSON.stringify(B.ports)) return false; B.ports = ports; B.pins = assign(ports, B.pins, board()); return true; }
+export function setPorts(ports) { if (JSON.stringify(ports) === JSON.stringify(B.ports)) return false; B.ports = ports; B.pins = assign(ports, B.pins, board(), new Set(Object.values(B.wires || {}))); return true; }
 export const freeBits = (type, leg) => { const used = new Set(Object.values(B.links)); return allBits().filter(x => agree(type, leg, x.b) && B.pins[x.b] && onBench(B.pins[x.b]) && !used.has(B.pins[x.b])).map(x => x.b); };
 
 // ---- kept on the phone

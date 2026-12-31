@@ -7,7 +7,7 @@ with app() as a:
     with g.expect_download() as d: a.tap('[data-act=sharefs]')
     t = open(d.value.path()).read(); assert d.value.suggested_filename == 'running_light.fs' and len(t) == 4618782 and '\n' in t, (d.value.suggested_filename, len(t))
     # out of date after a change; kept through a reload
-    a.ms(200); g.reload(); a.wait("fpga.B?.top"); a.wait("document.querySelector('#build h2')?.textContent.includes('is ready')"); a.ev("(()=>{fpga.B.files[0].text=fpga.B.files[0].text.replace('2_700','1_700')})()"); a.tap('[data-t=bench]'); a.tap('[data-t=build]'); assert g.locator('#build h2').text_content() == 'Out of date'
+    a.ms(200); g.reload(); a.wait("fpga.B?.top"); a.wait("document.querySelector('#build h2')?.textContent.includes('is ready')"); a.ev("(()=>{fpga.B.files[0].text=fpga.B.files[0].text.replace('HZ / 10','HZ / 11')})()"); a.tap('[data-t=bench]'); a.tap('[data-t=build]'); assert g.locator('#build h2').text_content() == 'Out of date'
     # the project out, and in again; renamed, copied, deleted
     a.tap('[data-act=menu]'); a.ms(400); a.shot('f3')
     with g.expect_download() as d: a.tap('#sheet [data-act=shareproj]')

@@ -11,7 +11,7 @@ import { legDir, PARTS } from '../parts/index.js';
 import { vgaPixels } from '../../Silinx/core/vga.js';
 import { textBytes, uartFrames } from '../../Silinx/core/uart.js';
 
-const KEEP = 300, BUDGET = 40, EVENTS = 40000, BUSY = null, now = () => performance.now();
+const SEGS = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'dp'], KEEP = 300, BUDGET = 40, EVENTS = 40000, BUSY = null, now = () => performance.now();
 const partsOf = (bits, src) => { const l = []; bits.forEach((b, i) => { const s = typeof b === 'number' ? src.get(b) : null, p = l[l.length - 1]; if (!s) { if (b === '1') l.push({ one: 1, pos: i, len: 1 }); } else if (p && p.v === s[0] && p.off + p.len === s[1] && p.pos + p.len === i) p.len++; else l.push({ v: s[0], off: s[1], len: 1, pos: i }); }); return l; };
 
 export class Runner {
@@ -30,10 +30,12 @@ export class Runner {
     const json = structuredClone(this.nl.json), top = this.nl.top, mod = json.modules[top], ports = {}, pinBit = {}, legsOf = p => Object.keys(PARTS[p.type].legs);
     for (const p of this.design.ports) { const nb = mod.ports[p.name]?.bits || []; bitsOf(p).forEach((b, i) => { if (nb[i] !== undefined) ports[b] = [p.dir, nb[i], p.name, i]; }); }
     for (const [b, pin] of Object.entries(bench.pins)) if (b in ports) pinBit[pin] = b;
-    const on = netsOf(bench.parts, bench.links, pinBit, legsOf);
-    this.bench = bench; this.legs = Object.fromEntries(bench.parts.map(p => [p.id, Object.fromEntries(legsOf(p).map(l => [l, on[`${p.id}.${l}`]]))]));
+    // (the board's own parts, a knob, a screen's socket, are parts as the bench's, wired to its pins for good)
+    const parts = this.parts = [...bench.parts, ...this.board.parts], links = { ...bench.links }; for (const p of this.board.parts) for (const [l, pin] of Object.entries(p.links)) links[`${p.id}.${l}`] = pin;
+    const on = netsOf(parts, links, pinBit, legsOf);
+    this.bench = bench; this.legs = Object.fromEntries(parts.map(p => [p.id, Object.fromEntries(legsOf(p).map(l => [l, on[`${p.id}.${l}`]]))]));
     const circuits = [], fingers = new Set(), names = new Set(Object.values(on));
-    for (const p of bench.parts) {
+    for (const p of parts) {
       const P = PARTS[p.type], g = this.legs[p.id], name = P.circuit?.(p); if (name) circuits.push({ id: p.id, net: CIRCUITS[name], legs: g, floats: P.floats ?? 1, name });
       if (P.drive) for (const [l, n] of Object.entries(g)) if (n && legDir(p.type, l) === 'in') fingers.add(n);
     }
@@ -53,16 +55,17 @@ export class Runner {
     const ear = (dev, leg, b) => { const n = out(b); if (n === undefined) return; if (typeof n === 'string') { dev.edge(leg, +(n === '1'), 0); return; } this.ears.push({ dev, leg }); watch.pins.push(n); };
     const had = this.scopes || {}, probe = n => nets[n].bits.slice(0, 1); this.scopes = {}; this.probed = [];
     this.dual = [];
-    const { leds, colour, tx } = this.board, hz = this.hz, listen = (id, make, legs, keep = true) => { const dev = (keep && this.old?.[id]) || make(hz); this.devs[id] = dev; for (const [l, b] of Object.entries(legs)) ear(dev, l, b); };
+    const { leds, digits, colour, tx } = this.board, hz = this.hz, listen = (id, make, legs, keep = true) => { const dev = (keep && this.old?.[id]) || make(hz); this.devs[id] = dev; for (const [l, b] of Object.entries(legs)) ear(dev, l, b); };
     leds.forEach(o => light(o.key, pinBit[o.pin], o.low ? 1 : 0));
-    for (const p of bench.parts) {
+    digits.forEach((d, i) => d.segs.forEach((pin, k) => { const key = `dg${i}.${SEGS[k]}`; if (d.sel) both(key, pinBit[pin], d.low, pinBit[d.sel], d.selLow); else light(key, pinBit[pin], d.low); }));
+    for (const p of parts) {
       const g = this.legs[p.id];
       // (what a part may ask to see of the design: parts/index.js)
       PARTS[p.type].watch?.(p, { legs: g,
         light: (key, l, low) => light(`${p.id}.${key}`, g[l], low ? 1 : 0),
         pair: (key, a, al, b, bl) => both(`${p.id}.${key}`, g[a], al, g[b], bl),
         listen: make => listen(p.id, make, g),
-        video: (hs, vs, rgb) => { if (this.screen || typeof out(g[hs]) !== 'number' || typeof out(g[vs]) !== 'number') return; watch.vga = { hs: out(g[hs]), vs: out(g[vs]), rgb: rgb.flatMap(([h, l]) => { const x = out(g[h]) ?? '0'; return [out(g[l]) ?? x, x]; }) }; this.screen = p.id; },
+        video: (hs, vs, rgb) => { if (this.screen || typeof out(g[hs]) !== 'number' || typeof out(g[vs]) !== 'number') return; watch.vga = { hs: out(g[hs]), vs: out(g[vs]), rgb: rgb.flatMap(l => { const x = out(g[l[0]]) ?? '0'; return l.map(q => out(g[q]) ?? x).reverse(); }) }; this.screen = p.id; this.depth = rgb.map(l => l.length); },
         probe: make => { const dev = this.scopes[p.id] = had[p.id] || make(hz); dev.set(p); Object.values(g).forEach((n, k) => { const b = n !== this.clock && n; dev.on(k, b || null); if (b) this.probed.push({ dev, k, net: probe(b) }); }); } });
     }
     if (pinBit[colour?.pin]) listen('ws', () => ws2812(1, hz), { DIN: pinBit[colour.pin] });
@@ -79,8 +82,8 @@ export class Runner {
     this.where = new Map(); for (const p of lean.inputs) p.bits?.forEach((b, i) => { if (typeof b === 'number') this.where.set(b, [p, i]); });
     this.pinBit = pinBit;
     for (const [n, x] of Object.entries(nets)) if (x.hand && n !== g.clock) this.setBit(n, x.dir === 'inout' ? 1 : x.dir === 'net' || x.rest !== undefined ? x.rest : +(activeLow(ports[n][2]) || pinBit[this.board.rx?.pin] === n));
-    for (const p of bench.parts) this.control(p);
-    for (const { key } of this.board.buttons) this.set(key, 0, this.state[key] ? 1 : 0);
+    for (const p of parts) this.control(p);
+    for (const { key } of [...this.board.buttons, ...this.board.switches]) this.set(key, 0, this.state[key] ? 1 : 0);
     this.inst.run(0); this.inst.probes?.(BURST, this.slices(), true); if (!this.snaps.length) this.snapshot();
   }
   forget() { this.cycle = 0; this.snaps = []; this.inputs = []; this.logs = new Map(); this.queue = []; this.values = {}; this.old = this.scopes = null; }
@@ -97,14 +100,14 @@ export class Runner {
     const s = this.state[p.id] || 0, g = this.legs[p.id], P = PARTS[p.type], port = P.ctl && this.lean.inputs.find(q => q.name === `ctl:${p.id}`); P.drive?.(p, s, { idle: !this.queue.length, set: (l, v) => { if (g[l]) this.setBit(g[l], v); } });
     if (port) { const v = BigInt(P.ctl(p, s)); port.bits.forEach((_, i) => this.put(port.name, i, v >> BigInt(i) & 1n)); }
   }
-  /** What a finger does: id (a button of the board's, 's1', or a part's), v its state (on, or a bit for each of its keys), or a knob's step. */
+  /** What a finger does: id (a button or a switch of the board's, 's1', 'w0', or a part's), v its state (on, or a bit for each of its keys), or a knob's step. */
   set(id, _, v) {
-    this.state[id] = v; const o = this.board.buttons.find(x => x.key === id);
+    this.state[id] = v; const o = this.board.buttons.find(x => x.key === id) || this.board.switches.find(x => x.key === id);
     if (o) { const b = this.pinBit[o.pin]; if (b) this.setBit(b, !!v !== !!o.low); return; }
-    const p = this.bench.parts.find(q => String(q.id) === String(id)); if (p) this.control(p);
+    const p = this.parts.find(q => String(q.id) === String(id)); if (p) this.control(p);
   }
   turn(id, d) {
-    const p = this.bench.parts.find(q => String(q.id) === String(id)); if (!p) return; const g = this.legs[p.id], t = Math.max(this.cycle, this.queue[this.queue.length - 1]?.[0] ?? 0) + 1;
+    const p = this.parts.find(q => String(q.id) === String(id)); if (!p) return; const g = this.legs[p.id], t = Math.max(this.cycle, this.queue[this.queue.length - 1]?.[0] ?? 0) + 1;
     for (const [s, l, v] of PARTS[p.type].steps(d)) if (g[l]) this.queue.push([Math.round(t + s * this.hz), g[l], v]);
   }
   type(text) { const b = this.pinBit[this.board.rx?.pin]; if (!b) return false; const t = Math.max(this.cycle, this.queue[this.queue.length - 1]?.[0] ?? 0) + 1; for (const s of uartFrames(textBytes(text), 1e12 / (this.baud || 115200))) this.queue.push([Math.round(t + s.dt * this.hz / 1e12), b, s.level]); return true; }
@@ -143,7 +146,7 @@ export class Runner {
     const p = this.inst.pins?.take?.() || []; for (let i = 0; i < p.length; i += 3) { const e = this.ears[p[i + 1]]; if (e) e.dev.edge(e.leg, p[i + 2], p[i]); }
     for (const [k, d] of Object.entries(this.devs)) { const s = d.state(this.cycle); if (s !== undefined) out.d[k] = s; }
     if (this.outs.length) { const v = this.inst.vals(); for (const x of this.outs) { const s = Object.fromEntries(x.o.map(([k, l]) => [k, l.reduce((a, q) => a + (q.v === undefined ? 1 : Number(BigInt(v[q.v]) >> BigInt(q.off) & (1n << BigInt(q.len)) - 1n)) * 2 ** q.pos, 0)])), j = JSON.stringify(s); if (j !== x.was) { x.was = j; out.d[x.id] = s; } } }
-    if (this.screen) { const v = this.inst.vga, f = v.state[16]; if (f !== this.seen) { this.seen = f; out.vga = { id: this.screen, px: vgaPixels(v.fb, [2, 2, 2]) }; } }
+    if (this.screen) { const v = this.inst.vga, f = v.state[16]; if (f !== this.seen) { this.seen = f; out.vga = { id: this.screen, px: vgaPixels(v.fb, this.depth) }; } }
     this.inst.probes?.(BURST, this.slices()).forEach((x, i) => { const { dev, k } = this.probed[i]; dev.feed(k, x, this.cycle); });
     out.s = Object.fromEntries(Object.entries(this.scopes).map(([k, d]) => [k, d.screen((a, b) => this.probe(d, a, b))]));
     this.keep(this.inst.record?.(BUDGET)); return out;

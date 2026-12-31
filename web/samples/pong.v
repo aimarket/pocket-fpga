@@ -8,13 +8,18 @@ module top (
   output reg  [2:0] rgb,
   output reg  [5:0] led_n = 6'h3F  // the score
 );
-  localparam W = 90;        // the paddle
+  localparam HZ  = 27_000_000;   // the clock
+  localparam DIV = (HZ + 12_500_000) / 25_000_000;  // clocks for each dot
+  localparam W   = 90;           // the paddle
 
+  reg [2:0] n = 0;
   reg [9:0] x = 0, y = 0;
-  wire      line  = x == 799;
+  wire      dot   = n == DIV - 1;
+  wire      line  = dot && x == 799;
   wire      frame = line && y == 524;
   always @(posedge clk) begin
-    x <= line ? 0 : x + 1;
+    n <= dot ? 0 : n + 1;
+    if (dot)  x <= line ? 0 : x + 1;
     if (line) y <= frame ? 0 : y + 1;
   end
 

@@ -9,18 +9,18 @@ const read = f => fs.readFileSync(new URL(`../${f}`, import.meta.url), 'utf8');
 
 test('each part says what is asked of it, and draws itself', () => {
   for (const [id, k] of Object.entries(PARTS)) {
-    assert.ok(k.name && k.group && k.icon && k.rows > 0 && Object.keys(k.legs).length, id); const p = { id: 7, type: id, row: 3, side: k.wide ? 'C' : 'L', ...k.fresh?.(0) };
-    for (const [l, [side, row]] of Object.entries(k.legs)) { assert.ok(['L', 'R', ''].includes(side) && row < k.rows && (k.wide ? side : !side), `${id}.${l}`); assert.match(legDir(id, l), /^(in|out|io|any)$/); if (legDir(id, l) === 'any') assert.ok(k.wire(p, l), `${id}.${l}: a probe has its colour`); }
+    assert.ok(k.name && (k.hidden || (k.group && k.icon)) && k.rows > 0 && Object.keys(k.legs).length, id); const p = { id: 7, type: id, row: 3, side: k.wide ? 'C' : 'L', ...k.fresh?.(0) };
+    for (const [l, [side, row]] of Object.entries(k.legs)) { assert.ok(['L', 'R', ''].includes(side) && (k.hidden || (row < k.rows && (k.wide ? side : !side))), `${id}.${l}`); assert.match(legDir(id, l), /^(in|out|io|any)$/); if (legDir(id, l) === 'any') assert.ok(k.wire(p, l), `${id}.${l}: a probe has its colour`); }
     for (const low of [false, true]) for (const st of [0, 1]) { const s = k.svg({ ...p, low }, pen(p, RP, k.rows), st); assert.equal(s.length, 2, id); assert.ok(!/undefined|NaN/.test(s.join('')), `${id}: ${/.{30}(undefined|NaN).{20}/.exec(s.join(''))?.[0]}`); }
     const drives = Object.keys(k.legs).some(l => legDir(id, l) === 'in'); if (!k.chip) { assert.equal(!!k.press, drives, id); if (drives) assert.ok(k.drive || k.ctl, id); } if (Object.keys(k.legs).some(l => legDir(id, l) !== 'in')) assert.ok(k.watch || k.circuit, id);
   }
 });
 test('each board says what is asked of it', () => {
   for (const [id, b] of Object.entries({ ...BOARDS, nano9k: board(nano9k) })) {
-    assert.ok(b.name && b.hz && b.loader && b.family.constraints && b.chip.database && b.picture.w && b.clock, id); const places = b.header.map(p => p.id); assert.equal(new Set(places).size, places.length, id); assert.ok(places.includes(b.power.vcc) && places.includes(b.power.gnd), id); assert.ok(b.free.length > 10, id);
-    for (const p of b.header) assert.ok(p.at[0] > 0 && p.at[0] < b.picture.w && p.at[1] > 0 && p.at[1] < b.picture.h, `${id} ${p.id}`); for (const o of [...b.leds, ...b.buttons, ...(b.colour ? [b.colour] : [])]) assert.equal(o.at.length, 2, `${id} ${o.name}`);
+    assert.ok(b.name && b.hz && b.family.constraints && b.picture.w && b.clock, id);  const places = b.header.map(p => p.id); assert.equal(new Set(places).size, places.length, id); if (b.free.length) assert.ok(places.includes(b.power.vcc) && places.includes(b.power.gnd), id);
+    for (const p of b.header) assert.ok(p.at[0] >= 0 && p.at[0] < b.picture.w && p.at[1] > 0 && p.at[1] < b.picture.h, `${id} ${p.id}`); for (const o of [...b.leds, ...b.buttons, ...(b.colour ? [b.colour] : [])]) assert.equal(o.at.length, 2, `${id} ${o.name}`);
   }
-  for (const id of Object.keys(BOARDS)) assert.ok(fs.existsSync(new URL(`../boards/${id}.svg`, import.meta.url)), id); assert.equal(boardOf('no such board'), boardOf(undefined));
+  for (const id of Object.keys(BOARDS)) assert.ok(['', 'pictures/'].some(d => fs.existsSync(new URL(`../boards/${d}${id}.svg`, import.meta.url))), id); assert.equal(boardOf('no such board'), boardOf(undefined));
   const names = 'clk,rst,s2,led,tx,uart_rx,ws2812,data'.split(',').map(name => ({ name, dir: /led|tx|ws/.test(name) ? 'out' : 'in', w: name === 'led' ? 6 : 1 })), pins = b => Object.values(assign(names, {}, b)).join();
   assert.equal(pins(boardOf()), '4,88,87,15,16,17,18,19,20,69,70,79,73'); assert.equal(pins(board(nano9k)), '52,4,3,10,11,13,14,15,16,17,18,25,26');   // (no colour LED there: a pin of the header)
 });

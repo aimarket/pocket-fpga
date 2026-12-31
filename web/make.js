@@ -18,15 +18,16 @@ const pct = u => (u.total ? Math.max(u.used ? 1 : 0, Math.round(u.used / u.total
 const secs = ms => (ms < 60000 ? `${Math.round(ms / 1000)} s` : `${Math.floor(ms / 60000)} min ${Math.round(ms % 60000 / 1000)} s`);
 export function draw() {
   const busy = on, mine = on?.b.id === B.id, d = !mine && last, old = d && d.sig !== sig(), el = $('#build'), { mhz, loader, family: { counts }, name: bn } = board();
+  const { slow } = board().family, no = board().no; if (no) { el.innerHTML = `<h2>Bench only</h2><p>The ${esc(bn)} runs here on the bench, but this app makes no file for it. ${esc(no)}</p><p>To build it on a computer, share the code and the pin list there.</p><button class="big" data-act="sharev">Share the code</button><button class="big soft" data-act="sharecst">Share the pin list</button>`; return; }
   const steps = i0 => said().map((n, i) => `<div class="step ${i < i0 ? 'ok' : i === i0 ? 'now' : ''}"><i></i>${n}</div>`).join('');
   if (mine) { el.innerHTML = `<h2>Building</h2><p>Look around meanwhile, but keep the app open.</p>${steps(on.step)}<p id="bsec"></p><button class="big soft" data-act="stopbuild">Stop</button>`; seconds(); return; }
   if (d?.error) { el.innerHTML = `<h2>The build stopped</h2><p>${esc(d.error.split('\n')[0])}</p>${d.error.includes('\n') ? `<pre>${esc(d.error.split('\n').slice(1, 12).join('\n'))}</pre>` : ''}<button class="big" data-act="build" ${busy ? 'disabled' : ''}>Build again</button>`; return; }
   const f = d?.report?.par?.fmax?.[0]?.achieved ?? d?.report?.timing?.maxFreqMHz;
-  el.innerHTML = d ? `<h2>${old ? 'Out of date' : `${esc(name())} is ready`}</h2><p>${old ? 'The code or the pins changed since this build.' : `Built in ${secs(d.ms)}. On a computer: <code>openFPGALoader -b ${loader} ${esc(name())}</code>`}</p>
+  el.innerHTML = d ? `<h2>${old ? 'Out of date' : `${esc(name())} is ready`}</h2><p>${old ? 'The code or the pins changed since this build.' : `Built in ${secs(d.ms)}. On a computer: ${loader ? `<code>openFPGALoader -b ${loader} ${esc(name())}</code>` : 'Silinx, or the program of the board’s maker, loads it.'}`}</p>
     ${f ? `<div class="fact"><b>${Math.round(f)} MHz</b><span>${f >= mhz ? `at most. The board runs at ${mhz}, so it is fast enough.` : `at most, but the board runs at ${mhz}: it may misbehave.`}</span></div>` : ''}
-    <div class="use2">${(d.report?.map?.utilization || []).filter(u => u.total && counts[u.name] && u.used).map(u => `<div><b>${counts[u.name]}</b><span>${u.used.toLocaleString('en')} of ${u.total.toLocaleString('en')}</span></div><u style="--w:${pct(u)}%"></u>`).join('')}</div>
+    <div class="use2">${(d.report?.map?.utilization || []).filter(u => counts[u.name] && u.used).map(u => `<div><b>${counts[u.name]}</b><span>${u.used.toLocaleString('en')}${u.total ? ` of ${u.total.toLocaleString('en')}` : ''}</span></div>${u.total ? `<u style="--w:${pct(u)}%"></u>` : ''}`).join('')}</div>
     ${old ? '' : `<button class="big" data-act="sharefs">Share the .${ext()} file</button>${phone ? '<button class="big soft" data-act="savefs">Save to Downloads</button>' : ''}`}<button class="big ${old ? '' : 'soft'}" data-act="build" ${busy ? 'disabled' : ''}>Build again</button>`
-    : `<h2>Build for the real board</h2><p>Makes the .${ext()} file the ${bn} loads. Running an idea on the bench does not need it.</p>${steps(-1)}<button class="big" data-act="build" ${busy ? 'disabled' : ''}>${busy ? `Busy with ${esc(on.b.name)}` : 'Build'}</button>`;
+    : `<h2>Build for the real board</h2><p>Makes the .${ext()} file the ${bn} loads. Running an idea on the bench does not need it.${slow ? ' This chip’s tools are slow: count on some minutes, more for a large design.' : ''}</p>${steps(-1)}<button class="big" data-act="build" ${busy ? 'disabled' : ''}>${busy ? `Busy with ${esc(on.b.name)}` : 'Build'}</button>`;
 }
 let clock = 0; function seconds() { const e = $('#bsec'); clearTimeout(clock); if (!on || !e) return; e.textContent = secs(performance.now() - on.t0); clock = setTimeout(seconds, 1000); }
 export async function start(serve) {
@@ -36,7 +37,7 @@ export async function start(serve) {
   const end = async r => { if (on !== job) return; on = null; w.terminate(); phone?.awake(false); const rec = { sig: job.sig, at: Date.now(), ms: performance.now() - job.t0, ...r }; await keepBuild(job.b.id, rec); if (job.b.id === B.id) last = rec; buzz(30); if (S.tab === 'build') draw(); else app.toast(r.error ? `${job.b.name}: the build stopped` : `${name(job.b)} is ready`); };
   w.onmessage = ({ data: m }) => { if (m.line !== undefined) { job.log.push(m.line); const i = STEPS.findIndex(re => re.test(m.line)); if (i > job.step) { job.step = i; if (S.tab === 'build') draw(); } } else if (m.done) end(m.done); else if (m.error) end({ error: m.error }); };
   w.onerror = e => end({ error: `The tools stopped: ${e.message || 'out of memory, perhaps'}` });
-  w.postMessage({ top: B.top, files: design(), board: board().id, cst: constraints(), port: ch.port2, version: NEXTPNR }, [ch.port2]);
+  w.postMessage({ top: B.top, files: design(), board: board().id, cst: constraints(), port: ch.port2, version: NEXTPNR[board().family.tools] }, [ch.port2]);
 }
 export function stop() { if (!on) return; on.w.terminate(); on = null; phone?.awake(false); draw(); app.toast('Build stopped'); }
 export const file = () => last?.fs;

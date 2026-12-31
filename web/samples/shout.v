@@ -5,14 +5,15 @@ module top (
   output wire       uart_tx,
   output wire [5:0] led_n     // the last letter
 );
-  localparam BIT = 234;       // 115200 baud
+  localparam HZ  = 27_000_000;   // the clock
+  localparam BIT = HZ / 115200;  // clocks for each bit
 
   // in: the first bit is sampled 1.5 bits after the start, the rest 1 bit apart
-  reg [8:0] rt = 0;
-  reg [3:0] rn = 0;
-  reg [7:0] rd = 0;
-  reg [1:0] rs = 2'b11;
-  reg       got = 0;
+  reg [10:0] rt = 0;
+  reg [3:0]  rn = 0;
+  reg [7:0]  rd = 0;
+  reg [1:0]  rs = 2'b11;
+  reg        got = 0;
   always @(posedge clk) begin
     rs  <= {rs[0], uart_rx};
     got <= 0;
@@ -32,16 +33,19 @@ module top (
   wire       small = rd >= "a" && rd <= "z";
   wire [7:0] big   = small ? rd - 8'd32 : rd;
 
-  // out
-  reg [7:0] tt = 0;
-  reg [3:0] tn = 0;
-  reg [9:0] ts = 10'h3FF;
-  always @(posedge clk)
+  // out: a letter waits while the one before is still going
+  reg        full = 0;
+  reg [10:0] tt = 0;
+  reg [3:0]  tn = 0;
+  reg [9:0]  ts = 10'h3FF;
+  always @(posedge clk) begin
+    if (got) full <= 1;
     if (tn == 0) begin
-      if (got) begin
-        ts <= {1'b1, big, 1'b0};
-        tn <= 10;
-        tt <= 0;
+      if (full) begin
+        ts   <= {1'b1, big, 1'b0};
+        tn   <= 10;
+        tt   <= 0;
+        full <= 0;
       end
     end else if (tt == BIT - 1) begin
       tt <= 0;
@@ -49,6 +53,7 @@ module top (
       ts <= {1'b1, ts[9:1]};
     end else
       tt <= tt + 1;
+  end
 
   assign uart_tx = ts[0];
   assign led_n   = ~big[5:0];

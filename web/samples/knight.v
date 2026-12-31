@@ -8,13 +8,14 @@ module top (
   output wire [5:0] led_n,  // on the board
   output wire [7:0] ext     // on the bench
 );
-  localparam STEP = 2_700_000;  // 0.1 s
+  localparam HZ   = 27_000_000;  // the clock
+  localparam STEP = HZ / 10;     // 0.1 s
 
-  reg [21:0] cnt = 0;
+  reg [23:0] cnt = 0;
   reg [2:0]  pos = 0;
   reg        dir = 0;
 
-  wire [21:0] lim  = s1 ? STEP / 4 : STEP;
+  wire [23:0] lim  = s1 ? STEP / 4 : STEP;
   wire        tick = cnt >= lim - 1;
 
   always @(posedge clk) begin

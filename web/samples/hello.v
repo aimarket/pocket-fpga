@@ -5,10 +5,12 @@ module top (
   output reg        lcd_e  = 0,
   output reg  [3:0] lcd_d  = 0
 );
+  localparam HZ = 27_000_000;  // the clock
+
   // a step each 2 ms: half a character
-  reg [15:0] t = 0;
+  reg [17:0] t = 0;
   reg [6:0]  n = 0;
-  wire       tick = t == 53999;
+  wire       tick = t == HZ / 500 - 1;
 
   // 4 half steps wake it up, then whole bytes
   reg [8:0] b;                 // rs, byte

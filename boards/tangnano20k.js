@@ -1,8 +1,7 @@
 // Sipeed's Tang Nano 20K. Places are on its picture, tangnano20k.svg.
-import gowin from './gowin.js';
 export default {
-  name: 'Tang Nano 20K', family: gowin, hz: 27e6, loader: 'tangnano20k',
-  chip: { device: 'gw2ar-18c', pkg: 'qn88', speed: '-8', database: 'GW2A-18C' },
+  name: 'Tang Nano 20K', family: 'gowin', hz: 27e6, loader: 'tangnano20k',
+  chip: { device: 'gw2ar-18c', pkg: 'qn88', speed: '-8' },
   picture: { w: 806, h: 340 },
   headers: [
     { name: 'J6', edge: 'bottom', at: [43, 321.2], step: [37.9, 0], pins: '73,74,75,85,77,15,16,27,28,25,26,29,30,31,17,20,19,18,3V3,GND' },

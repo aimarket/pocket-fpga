@@ -7,7 +7,13 @@
   "license": "AGPL-3.0-only",
   "repository": "github:aimarket/pocket-fpga",
   "dependencies": {
+    "@silinx/nextpnr-himbaechel-spartan3e": "1.7.0",
+    "@silinx/nextpnr-himbaechel-xc7": "0.8.0",
+    "@yowasp/nextpnr-ecp5": "0.11.825",
     "@yowasp/nextpnr-himbaechel-gowin": "0.11.825",
+    "@yowasp/nextpnr-ice40": "0.11.825",
+    "@yowasp/nextpnr-machxo2": "0.11.825",
+    "@yowasp/nextpnr-nexus": "0.11.825",
     "@yowasp/yosys": "0.71.1284"
   },
   "devDependencies": {

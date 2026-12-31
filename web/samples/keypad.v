@@ -5,7 +5,7 @@ module top (
   input  wire [3:0] row,   // 0 where a key is down
   output reg  [6:0] seg    // g f e d c b a
 );
-  reg [16:0] t   = 0;      // 1.2 ms for each column
+  reg [16:0] t   = 0;      // 32768 clocks for each column
   reg [1:0]  c   = 0;
   reg [3:0]  key = 0;
 

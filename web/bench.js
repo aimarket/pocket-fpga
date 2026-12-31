@@ -1,9 +1,10 @@
 // The bench: the board over an upright breadboard, moved and zoomed by the compositor (a CSS transform of a still picture), wired by finger.
-import { $, $$, B, R, S, agree, allBits, app, bitDir, board, buzz, clock, cut, endOf, esc, freeBits, joins, labelOf, legAt, legsAll, lower, onBench, pinOf, portAt, printed, sigOf, title, touch } from './state.js';
+import { $, $$, B, R, S, agree, allBits, app, bitDir, board, buzz, clock, cut, endOf, esc, freeBits, joins, labelOf, legAt, legsAll, lower, onBench, pinOf, portAt, partOf, printed, sigOf, title, touch, where } from './state.js';
 import { FIRST, assign, boardOf } from '../boards/index.js';
 import { PARTS, legDir } from '../parts/index.js';
-import { COL, RP, glow } from '../parts/kit.js';
-import { baseOf, bitsOf } from '../engine/ports.js';
+import { COL, RP, digit, glow, pen } from '../parts/kit.js';
+import { bitsOf } from '../engine/ports.js';
+import { fit } from '../parts/fit.js';
 import { box, collect, partSvg } from './parts.js';
 import { openPanel, paintPanels, panelOpen } from './panels.js';
 
@@ -14,7 +15,7 @@ const COLX = { L: 83, R: 307 }, rowY = r => GY + 30 + (r - 1) * RP, WIRE = ['#e8
 /** The open project's board put on the bench. */
 export function mount() {
   const b = board(); if (b === on) return; on = b; BS = 370 / b.picture.w; BH = b.picture.h * BS; GY = BY + BH + 60; H = GY + 60 + (ROWS - 1) * RP + 40;
-  XY = Object.fromEntries(b.header.map(p => [p.id, onto(p.at)])); KEYS = Object.fromEntries(b.buttons.map(o => [o.key, onto(o.at)])); cv.setAttribute('aria-label', `Breadboard bench with the ${b.name}`); still();
+  XY = Object.fromEntries(b.header.map(p => [p.id, onto(p.at)])); KEYS = Object.fromEntries([...b.buttons, ...b.switches].map(o => [o.key, { o, xy: onto(o.at), lever: b.switches.includes(o) }])); cv.setAttribute('aria-label', `Breadboard bench with the ${b.name}`); still();
 }
 const boxOf = p => box(p, rowY(p.row)), legXY = (p, l) => { const [s, d] = PARTS[p.type].legs[l]; return [COLX[s || p.side], rowY(p.row + d)]; };
 const probes = x => legDir(x.p.type, x.l) === 'any', takes = (x, id) => (probes(x) || onBench(id)) && okLeg(x, id), st = p => B.state[p.id] || 0;
@@ -29,18 +30,25 @@ function wires() {
   return [...rails, ...over, ...ls.map((w, i) => { const s = w.b[0] < 195 ? 'L' : 'R', k = lane[s]++ % 7, lx = s === 'L' ? 76 - k * 3.4 : 314 + k * 3.4, ty = GY - 10 - (n - i) % 10 * 4.4; w.d = roundPath([w.a, [w.a[0], ty], [lx, ty], [lx, w.b[1]], w.b]); return color(w, i); })];
 }
 function still() {
-  const h = 60 + (ROWS - 1) * RP, pat = (id, x) => `<pattern id="${id}" width="22" height="22" patternUnits="userSpaceOnUse" patternTransform="translate(${x - 11} ${rowY(1) - 11})"><rect x="7.5" y="7.5" width="7" height="7" rx="1.5" fill="#5b5f63"/></pattern>`, field = (id, x, w) => `<rect x="${x - 11}" y="${rowY(1) - 11}" width="${w}" height="${ROWS * RP}" fill="url(#${id})"/>`, [vx, vy] = XY[on.power.vcc], [gx, gy] = XY[on.power.gnd];
+  const h = 60 + (ROWS - 1) * RP, pat = (id, x) => `<pattern id="${id}" width="22" height="22" patternUnits="userSpaceOnUse" patternTransform="translate(${x - 11} ${rowY(1) - 11})"><rect x="7.5" y="7.5" width="7" height="7" rx="1.5" fill="#5b5f63"/></pattern>`, field = (id, x, w) => `<rect x="${x - 11}" y="${rowY(1) - 11}" width="${w}" height="${ROWS * RP}" fill="url(#${id})"/>`, [vx, vy] = XY[on.power?.vcc] || [], [gx, gy] = XY[on.power?.gnd] || [], k = BS;
   $('#world').setAttribute('width', 390); $('#world').setAttribute('height', H); $('#world').setAttribute('viewBox', `0 0 390 ${H}`);
   $('#pats').innerHTML = pat('hl1', 83) + pat('hr1', 219) + pat('rl1', 33) + pat('rr1', 335);
-  $('#fixed').innerHTML = `<rect x="${BX + 3}" y="${BY + 5}" width="370" height="${BH}" rx="12" fill="#0003"/><image href="${on.id}.svg" x="${BX}" y="${BY}" width="370" height="${BH}"/>
+  $('#fixed').innerHTML = `<image href="${on.id}.svg" x="${BX}" y="${BY}" width="370" height="${BH}"/>
    <rect x="21" y="${GY + 5}" width="354" height="${h}" rx="9" fill="#0003"/><rect x="18" y="${GY}" width="354" height="${h}" rx="9" fill="#f7f6f2"/><rect x="185" y="${GY}" width="20" height="${h}" fill="#dddbd4"/>
    ${field('hl1', 83, 110)}${field('hr1', 219, 110)}${field('rl1', 33, 44)}${field('rr1', 335, 44)}
    <path d="M22 ${GY + 14}v${h - 28}M346 ${GY + 14}v${h - 28}" stroke="#2b6fd0" stroke-width="1.6"/><path d="M66 ${GY + 14}v${h - 28}M324 ${GY + 14}v${h - 28}" stroke="#d9251d" stroke-width="1.6"/>
    ${Array.from({ length: ROWS }, (_, i) => (i % 5 === 4 || !i ? `<text x="195" y="${rowY(i + 1) + 4}" font-size="11" text-anchor="middle" fill="#6b6a64">${i + 1}</text>` : '')).join('')}
-   <path d="${roundPath([[vx, vy], [vx, GY - 6], [335, GY - 6], [335, rowY(1)]])}" stroke="#d9251d" stroke-width="3.6"/><path d="${roundPath([[gx, gy], [gx, GY - 14], [357, GY - 14], [357, rowY(1)]])}" stroke="#16181a" stroke-width="3.6"/>
+   ${vx ? `<path d="${roundPath([[vx, vy], [vx, GY - 6], [335, GY - 6], [335, rowY(1)]])}" stroke="#d9251d" stroke-width="3.6"/><path d="${roundPath([[gx, gy], [gx, GY - 14], [357, GY - 14], [357, rowY(1)]])}" stroke="#16181a" stroke-width="3.6"/>` : ''}
    <path d="M33 ${rowY(ROWS)}V${rowY(ROWS) + 24}H357V${rowY(ROWS)}" stroke="#16181a" stroke-width="3.2"/><path d="M55 ${rowY(ROWS)}V${rowY(ROWS) + 16}H335V${rowY(ROWS)}" stroke="#d9251d" stroke-width="3.2"/>
-   ${on.leds.map(o => { const [x, y] = onto(o.at); return `<g data-lv="${o.key}">${glow(o.key, x, y, 13, o.color)}<rect class="lit" x="${x - 2.6}" y="${y - 4}" width="5.2" height="8" rx="1" style="fill:${o.color}"/></g>`; }).join('')}
+   ${on.leds.map(o => { const [x, y] = onto(o.at), w = o.w * k || 5.2, h = o.h * k || 8; return `${o.w ? `<rect x="${x - w / 2}" y="${y - h / 2}" width="${w}" height="${h}" rx="1" fill="#20382a" stroke="#0a0a0a" stroke-width=".6"/>` : ''}<g data-lv="${o.key}">${glow(o.key, x, y, Math.min(13, Math.max(7, w * 2.2)), o.color)}<rect class="lit" x="${x - w / 2}" y="${y - h / 2}" width="${w}" height="${h}" rx="1" style="fill:${o.color}"/></g>`; }).join('')}
+   ${on.digits.map((d, i) => { const [x, y] = onto(d.box), w = d.box[2] * k, h = d.box[3] * k; return `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="1.5" fill="#1c1716"/><g data-x="${d.sel ? on.digits.filter(e => e.segs[0] === d.segs[0]).length : 1}" transform="translate(${x + w * 0.12} ${y + h * 0.1}) scale(${w / 62} ${h / 95})">${digit(0, 0, 40, 76, l => `dg${i}.${l}`, 8)}</g>`; }).join('')}
+   ${on.parts.map(own).join('')}
    ${on.colour ? glow('ws', ...onto(on.colour.at), 22, '#fff', 'data-ws="1"') : ''}<g id="obtn"></g>`;
+}
+/** One of the board's own parts, drawn as the bench's, in its place. */
+function own(p) {
+  if (!p.w || !p.at) return ''; const P = PARTS[p.type], [x, y] = onto(p.at), q = { ...p, side: P.wide ? 'C' : 'L' }, mid = P.wide ? 195 : 147, w = P.wide ? 144 : 54, s = p.w * BS / w;
+  return `<g data-part="${p.id}" transform="translate(${x} ${y}) scale(${s}) translate(${-mid} ${-(P.wide ? 48 : 33)})">${P.svg(q, pen(q, 0, P.rows), 0)[1]}</g>`;
 }
 let sel = null, drag = null;
 export const selected = () => sel, unselect = () => { sel = null; };
@@ -55,7 +63,13 @@ export function draw() {
   $('#gpins').innerHTML = on.header.map(p => { const [x, y] = XY[p.id], w = ws.find(z => B.links[z.key] === p.id); return drag?.leg && takes(drag.leg, p.id) ? `<circle class="tgt" cx="${x}" cy="${y}" r="7.4"/>` : w ? `<circle cx="${x}" cy="${y}" r="5" fill="${w.c}" stroke="#0008" stroke-width="1.4"/>` : ''; }).join('');
   keysUp(); selbar(); deck(); collect(); paintPanels(); if (S.view === 'pins') pinlist();
 }
-const keysUp = () => { $('#obtn').innerHTML = Object.entries(KEYS).map(([k, [x, y]]) => `<circle cx="${x}" cy="${y}" r="${B.state[k] ? 6 : 7.5}" fill="${B.state[k] ? '#1b63b3' : '#55595f'}"/>`).join(''); };
+const CAP = { dark: ['#1a1a1a', '#5a5f66'], grey: ['#c9ccd1', '#2a2a2a'], white: ['#1d1d1d', '#f0f0ee'], red: ['#c9ccd1', '#c8302a'], blue: ['#3a3c3e', '#2f6fd6'] };
+const keysUp = () => { $('#obtn').innerHTML = Object.entries(KEYS).map(([k, { o, xy: [x, y], lever }]) => {
+  const s = B.state[k], w = o.w * BS, h = o.h * BS, box = c => `<rect x="${x - w / 2}" y="${y - h / 2}" width="${w}" height="${h}" rx="1.5" fill="${c}"/>`;
+  if (!o.w) return `<circle cx="${x}" cy="${y}" r="${s ? 6 : 7.5}" fill="${s ? '#1b63b3' : '#55595f'}"/>`; if (!lever) { const [a, b] = CAP[o.look] || CAP.grey; return `${box(a)}<circle cx="${x}" cy="${y}" r="${Math.min(w, h) * (s ? 0.36 : 0.3)}" fill="${s ? '#1b63b3' : b}"/>`; }
+  // (a lever: up, or to the left where it lies, is on)
+  const up = h >= w, q = 0.42; return `${box('#111')}<rect x="${up ? x - w * 0.36 : x - w / 2 + w * (s ? 0.06 : 0.52)}" y="${up ? y - h / 2 + h * (s ? 0.06 : 0.52) : y - h * 0.36}" width="${up ? w * 0.72 : w * q}" height="${up ? h * q : h * 0.72}" rx="1" fill="${s ? '#ffc400' : '#d8dbe0'}"/>`;
+}).join(''); };
 
 // ---- the view
 const cv = $('#cv'), V = { x: 0, y: 0, k: 1 }; let cw = 390, ch = 600, g0 = null, tapT = 0, glide = 0; const pts = new Map();
@@ -86,12 +100,12 @@ export function turn(p, d) { p.turn = (p.turn || 0) + d; buzz(6); app.turn(p.id,
 cv.addEventListener('pointerdown', e => {
   cancelAnimationFrame(glide); cv.setPointerCapture(e.pointerId); const [sx, sy] = at(e), [x, y] = toW(sx, sy); pts.set(e.pointerId, [sx, sy]);
   if (pts.size === 2 && !drag?.hold) { const [a, b] = [...pts.values()]; endDrag(true); g0 = { d: Math.hypot(a[0] - b[0], a[1] - b[1]), k: V.k, w: toW((a[0] + b[0]) / 2, (a[1] + b[1]) / 2) }; return; }
-  const leg = near(legHits(() => true), x, y, 24), pin = near(pinHits(() => true), x, y, 15), part = partAt(x, y), ob = Object.keys(KEYS).find(k => Math.hypot(x - KEYS[k][0], y - KEYS[k][1]) < 17 / Math.max(1, V.k * 0.8));
-  drag = { sx, sy, vx: V.x, vy: V.y, t: e.timeStamp, a: leg || pin || null, part, ob, hist: [] };
+  const leg = near(legHits(() => true), x, y, 24), keys = Object.entries(KEYS).map(([key, o]) => ({ key, ...o })), board = near([...pinHits(() => true), ...keys], x, y, 18), pin = board?.pin && board, ob = board?.key, part = (!board && !leg && on.parts.find(p => p.at && Math.hypot(x - onto(p.at)[0], y - onto(p.at)[1]) < Math.max(14, (p.w || 40) * BS / 2))) || partAt(x, y);
+  drag = { sx, sy, vx: V.x, vy: V.y, t: e.timeStamp, a: ob ? null : leg || pin || null, part, ob, hist: [] };
   if (R.on && !leg && part && !sel) {
     const k = PARTS[part.type]; if (k.steps) { drag.knob = part; drag.ky = sy; } else if (k.press) { const i = k.at?.(x, y - rowY(part.row)) ?? 0; if (i >= 0) { drag.hold = part; drag.i = i; press(part, true, i); } }
   }
-  if (ob) { drag.hold = ob; key(ob, 1); }
+  if (ob && !KEYS[ob].lever) { drag.hold = ob; key(ob, 1); }
 });
 cv.addEventListener('pointermove', e => {
   if (!pts.has(e.pointerId)) return; const [sx, sy] = at(e); pts.set(e.pointerId, [sx, sy]);
@@ -99,7 +113,7 @@ cv.addEventListener('pointermove', e => {
   if (!drag || drag.hold) return;
   if (drag.knob) { if (Math.abs(sy - drag.ky) > 14) { drag.on = true; turn(drag.knob, sy < drag.ky ? 1 : -1); drag.ky += sy < drag.ky ? -14 : 14; } return; }
   if (!drag.on) { if (Math.hypot(sx - drag.sx, sy - drag.sy) < 8) return; drag.on = true;
-    if (drag.a?.leg) { drag.leg = drag.a.leg; sel = null; draw(); } else if (drag.a?.pin && onBench(drag.a.pin.id)) { drag.pin = drag.a.pin; sel = null; draw(); } else if (drag.part && drag.part === sel) { drag.move = sel; drag.off = toW(drag.sx, drag.sy)[1] - rowY(sel.row); draw(); } }
+    drag.ob = null; if (drag.a?.leg) { drag.leg = drag.a.leg; sel = null; draw(); } else if (drag.a?.pin && onBench(drag.a.pin.id)) { drag.pin = drag.a.pin; sel = null; draw(); } else if (drag.part && drag.part === sel) { drag.move = sel; drag.off = toW(drag.sx, drag.sy)[1] - rowY(sel.row); draw(); } }
   drag.at = [sx, sy];
   if (drag.leg || drag.pin) { wireTo(); autopan(); } else if (drag.move) moveTo(sx, sy);
   else { V.x = drag.vx + sx - drag.sx; V.y = drag.vy + sy - drag.sy; drag.hist.push([e.timeStamp, sx, sy]); if (drag.hist.length > 6) drag.hist.shift(); moving(); place(); }
@@ -119,7 +133,7 @@ function wireTo() {
   const m = 2.3 / Math.max(1, V.k * 0.8), cx = Math.min(cw - 74, Math.max(74, sx)), cy = sy > 210 ? sy - 118 : sy + 128, fx = e[0] * z + V.x, fy = e[1] * z + V.y;
   for (const s of ['#lcc', '#lbg', '#lring']) { $(s).setAttribute('cx', cx); $(s).setAttribute('cy', cy); }
   $('#lgo').setAttribute('transform', `translate(${cx + m * (V.x - fx)} ${cy + m * (V.y - fy)}) scale(${m * z})`); $('#ldrag').innerHTML = line;
-  const txt = !hit ? (drag.pin ? 'Slide to a part' : 'Slide to a pin') : hit.rail ? RAIL[hit.rail] : hit.pin ? `Pin ${hit.pin.g}${port ? `  ${port}` : ''}` : whose(hit.leg), w = txt.length * 8.4 + 24, ty = cy > 108 && sy > 210 ? cy - 86 : cy + 82;
+  const txt = !hit ? (drag.pin ? 'Slide to a part' : 'Slide to a pin') : hit.rail ? RAIL[hit.rail] : hit.pin ? `${printed(hit.pin.id)}${port ? `  ${port}` : ''}` : whose(hit.leg), w = txt.length * 8.4 + 24, ty = cy > 108 && sy > 210 ? cy - 86 : cy + 82;
   $('#lt').textContent = txt; $('#lt').setAttribute('x', Math.min(cw - w / 2 - 4, Math.max(w / 2 + 4, cx))); $('#lt').setAttribute('y', ty + 5); $('#ltb').setAttribute('x', Math.min(cw - w - 4, Math.max(4, cx - w / 2))); $('#ltb').setAttribute('y', ty - 15); $('#ltb').setAttribute('width', w);
 }
 function moveTo(sx, sy) {
@@ -137,6 +151,8 @@ const up = e => {
   const d = endDrag(e.type === 'pointercancel'); if (!d || d.hold || e.type === 'pointercancel') return;
   if (d.knob) { if (!d.on) { press(d.knob, true); setTimeout(() => press(d.knob, false), 120); } return; }
   if (d.on) { if (!d.leg && !d.pin && !d.move && d.hist.length > 2) fling(d.hist); return; }
+  if (d.ob) { key(d.ob, !B.state[d.ob]); touch(); return; }
+  if (!d.a && on.parts.includes(d.part)) { if (PARTS[d.part.type].panel) openPanel(d.part, true); else app.toast(R.on ? on.parts.find(p => p === d.part).name : 'Press Run first'); return; }
   if (R.on && !sel && !d.a?.leg && PARTS[d.part?.type]?.panel) { openPanel(d.part, true); return; }
   if (d.a?.leg) { sel = d.a.leg.p; draw(); legSheet(d.a.leg); } else if (d.part) { sel = d.part === sel ? null : d.part; draw(); } else if (d.a?.pin) pinSheet(d.a.pin.id);
   else { if (sel) { sel = null; draw(); } if (e.timeStamp - tapT < 320) { const [x, y] = toW(d.sx, d.sy), k = V.k > 1.3 ? 1 : 2.2; ease(k, cw / 2 - x * k * cw / 390, ch / 2 - y * k * cw / 390); } tapT = e.timeStamp; }
@@ -156,9 +172,15 @@ export function connect(x, pin) {
   if (pin[0] !== '=' && !okLeg(x, pin)) return; app.remember();
   if (pin[0] === '=') { cut(x.key); B.links[x.key] = pin; buzz(15); app.toast(`${whose(x)}: ${RAIL[pin]}`); changed(); return; }
   const old = sigOf(x.p, x.l); if (legDir(x.p.type, x.l) !== 'in') cut(x.key); B.links[x.key] = pin; let msg = '';
-  if (!portAt(pin)) { const free = old && !Object.entries(B.links).some(([k, v]) => k !== x.key && v === B.pins[old]) ? old : freeBits(x.p.type, x.l)[0]; if (free) { B.pins[free] = pin; msg = `${free} is now on pin ${pin}`; } else msg = `Pin ${pin} has no signal in the code yet`; }
+  if (!portAt(pin)) { const free = old && !Object.entries(B.links).some(([k, v]) => k !== x.key && v === B.pins[old]) ? old : freeBits(x.p.type, x.l)[0]; if (free) { B.pins[free] = pin; msg = `${free} is now on ${where(pin)}`; } else msg = `${printed(pin)} has no signal in the code yet`; }
   else msg = legDir(x.p.type, x.l) === 'in' ? `${title(x.p)} drives ${portAt(pin)}` : `${title(x.p)} shows ${portAt(pin)}`;
   buzz(15); app.toast(msg); changed();
+}
+/** A leg on a signal: one that is on something of the board's own moves to a free pin of a header first. */
+export function link(x, n) {
+  const at = B.pins[n]; if (probes(x) || onBench(at)) { connect(x, at); return; }
+  const to = on.free.find(p => !portAt(p) && !users(p).length); if (!to) { app.toast('No pin of the headers is free'); return; }
+  app.remember(); cut(x.key); B.pins[n] = to; B.links[x.key] = to; buzz(15); app.toast(`${n} left the board’s ${on.onboard[at]?.name || where(at)} for ${where(to)}`); changed();
 }
 function join(a, b) {
   if (!b || !joins(a, b)) return; const ends = [endOf(a.key) ?? `#${a.key}`, endOf(b.key) ?? `#${b.key}`]; if (ends[0] === ends[1]) { app.toast('They are joined already'); return; } app.remember();
@@ -167,16 +189,8 @@ function join(a, b) {
   const [x, y] = gives(d) && driven(o) ? [o, d] : !B.links[d.key] ? [d, o] : [o, d]; if (B.links[x.key]) cut(x.key); B.links[x.key] = `#${y.key}`;
   buzz(15); app.toast(`${whose(a)} joined to ${whose(b)}`); changed();
 }
-/** The signals that fit all a part's legs, as it asks for them by the ports' names and widths (its `bus`): { leg: bit } and what to call them. For it: bus(a
- *  port's name, the legs its bits go to from the lowest, dir, any: the only port that wide will do), one(leg, a bit's name, dir), take(port, legs). */
-export function busFor(p) {
-  const legs = Object.keys(PARTS[p.type].legs); if (legs.length < 2) return null; const ports = B.ports.filter(q => q.name !== clock()), out = {}, names = [];
-  const bus = (re, ls, dir, any = true) => { const ok = ports.filter(q => q.dir === dir && q.w >= ls.length && !names.includes(q.name) && bitsOf(q).every(b => onBench(B.pins[b]))), q = ok.find(z => re.test(z.name)) || (any && ok.length === 1 ? ok[0] : null); if (q) { names.push(q.name); ls.forEach((l, i) => { out[l] = bitsOf(q)[i]; }); } };
-  const one = (l, re, dir) => { for (const q of ports) if (q.dir === dir || q.dir === 'inout') for (const b of bitsOf(q)) if (re.test(b) && !out[l]) { out[l] = b; names.push(baseOf(b)); } };
-  const take = (q, ls) => { names.push(q.name); const b = bitsOf(q); ls.forEach((l, i) => { if (l && b[i]) out[l] = b[i]; }); };
-  PARTS[p.type].bus?.({ bus, one, take, ports, out, legs });
-  return names.length ? { map: out, names: [...new Set(names)] } : null;
-}
+/** The signals that fit all a part's legs: { map: { leg: bit }, names } or null (parts/fit.js). */
+export const busFor = p => fit(p.type, B.ports.filter(q => q.name !== clock()), q => bitsOf(q).every(b => onBench(B.pins[b])));
 export function wireBus(p) { const b = busFor(p); if (!b) return; app.remember(); let n = 0; for (const [l, bit] of Object.entries(b.map)) if (B.pins[bit] && onBench(B.pins[bit])) { B.links[`${p.id}.${l}`] = B.pins[bit]; n++; } buzz(15); app.toast(`${n} wires connected to ${b.names.join(', ')}`); changed(); }
 export function addPart(type) {
   let spot = null; for (let r = 2; r <= ROWS && !spot; r++) for (const s of PARTS[type].wide ? ['C'] : ['L', 'R']) if (!spot && fits(type, r, s)) spot = [r, s];
@@ -189,26 +203,28 @@ export function addPart(type) {
 export function moveSignal(n, pin) {
   const other = portAt(pin), was = B.pins[n]; if (other === n) return; app.remember(); B.pins[n] = pin; if (other) { if (was) B.pins[other] = was; else delete B.pins[other]; }
   for (const k of Object.keys(B.links)) if (B.links[k] === was) B.links[k] = pin; else if (B.links[k] === pin && other) { if (was) B.links[k] = was; else delete B.links[k]; }
-  buzz(12); app.toast(other ? `${n} and ${other} swapped pins` : `${n} is now on pin ${pin}`); changed();
+  buzz(12); app.toast(other ? `${n} and ${other} swapped pins` : `${n} is now on ${where(pin)}`); changed();
 }
 
 /** The project on another board: its signals on that one's pins by their names, its wires after them. */
 export function toBoard(id) {
-  const all = Object.entries(B.links), by = all.filter(([, v]) => !/^[#=]/.test(v)).map(([k, pin]) => [k, portAt(pin)]); if (id === FIRST) delete B.board; else B.board = id; B.pins = assign(B.ports, {}, boardOf(id)); B.links = Object.fromEntries(all.filter(([, v]) => /^[#=]/.test(v)));
+  const { hz } = board(), all = Object.entries(B.links), by = all.filter(([, v]) => !/^[#=]/.test(v)).map(([k, pin]) => [k, portAt(pin)]); if (id === FIRST) delete B.board; else B.board = id; B.pins = assign(B.ports, {}, boardOf(id), new Set(by.map(([, n]) => n).filter(n => n && n !== clock()))); B.links = Object.fromEntries(all.filter(([, v]) => /^[#=]/.test(v)));
+  // (a clock's rate said in the code, as the ideas to start from do, follows the board)
+  const said = `${hz}`.replace(/\B(?=(\d{3})+$)/g, '_'), now = `${boardOf(id).hz}`.replace(/\B(?=(\d{3})+$)/g, '_'); for (const f of B.files) f.text = f.text.replace(new RegExp(`(\\b(?:HZ|CLK_HZ|CLK_FREQ)\\s*=\\s*)(${said}|${hz})\\b`, 'g'), `$1${now}`).replace(`// ${hz / 1e6} MHz`, `// ${boardOf(id).mhz} MHz`);
   for (const [k, n] of by) if (n && (onBench(B.pins[n]) || probes(legsAll().find(x => x.key === k)))) B.links[k] = B.pins[n];
 }
 
 // ---- the sheets
 /** What a wire goes to, in words. */
-const goes = v => (v[0] === '=' ? RAIL[v] : v[0] === '#' ? (legAt(v.slice(1)) ? whose(legAt(v.slice(1))) : 'nothing') : portAt(v) || `pin ${v}`);
+const goes = v => (v[0] === '=' ? RAIL[v] : v[0] === '#' ? (legAt(v.slice(1)) ? whose(legAt(v.slice(1))) : 'nothing') : portAt(v) || where(v));
 let leg = null; export const curLeg = () => leg;
 const users = pin => (pin ? legsAll().filter(x => pinOf(x.key) === pin).map(x => title(x.p)) : []), row = (n, act, on) => { const by = users(B.pins[n]); return `<button class="li" data-act="${act}" data-v="${esc(n)}"><span><code>${esc(n)}</code><small>${by.length ? `now on ${esc([...new Set(by)].join(', '))}` : 'free'}</small></span><em class="use">${on ? 'Connected' : printed(B.pins[n])}</em></button>`; };
 export function legSheet(x) {
   if (probes(x)) { probeSheet(x); return; }
-  const out = legDir(x.p.type, x.l) === 'out', cur = sigOf(x.p, x.l), free = freeBits(x.p.type, x.l), all = allBits().filter(b => agree(x.p.type, x.l, b.b) && onBench(B.pins[b.b])).map(b => b.b), rest = all.filter(n => !free.includes(n)), many = Object.keys(PARTS[x.p.type].legs).length > 1, name = esc(lower(title(x.p))) + (many ? `, leg ${labelOf(x.p, x.l)}` : ''), root = legsAll().find(o => B.links[o.key] === `#${x.key}`), at = B.links[x.key] || (root && `#${root.key}`), say = o => legDir(o.p.type, o.l), others = legsAll().filter(o => o.p !== x.p && say(o) !== 'any' && joins(x, o)).sort((a, b) => (say(b) === 'in') - (say(a) === 'in'));
+  const out = legDir(x.p.type, x.l) === 'out', cur = sigOf(x.p, x.l), free = freeBits(x.p.type, x.l), all = allBits().filter(b => agree(x.p.type, x.l, b.b) && onBench(B.pins[b.b])).map(b => b.b), rest = all.filter(n => !free.includes(n)), mine = allBits().map(q => q.b).filter(n => n !== clock() && B.pins[n] && !onBench(B.pins[n]) && agree(x.p.type, x.l, n)), many = Object.keys(PARTS[x.p.type].legs).length > 1, name = esc(lower(title(x.p))) + (many ? `, leg ${labelOf(x.p, x.l)}` : ''), root = legsAll().find(o => B.links[o.key] === `#${x.key}`), at = B.links[x.key] || (root && `#${root.key}`), say = o => legDir(o.p.type, o.l), others = legsAll().filter(o => o.p !== x.p && say(o) !== 'any' && joins(x, o)).sort((a, b) => (say(b) === 'in') - (say(a) === 'in'));
   app.sheet(`<h2>${legDir(x.p.type, x.l) === 'io' ? 'What is joined to' : out ? 'What should drive' : 'What should'} the ${name}${out ? '?' : legDir(x.p.type, x.l) === 'io' ? '?' : ' control?'}</h2><p>You can also drag from its leg to a pin${others.length ? ', or to another part’s leg' : ''}.</p>
    ${at ? `<button class="big" data-act="unlink">Disconnect from ${esc(goes(at))}</button>` : free[0] ? `<button class="big" data-act="link" data-v="${esc(free[0])}">Connect to ${esc(free[0])}</button>` : ''}
-   ${free.length > (cur ? 0 : 1) ? `<h3>Free signals</h3>${free.slice(cur ? 0 : 1).map(n => row(n, 'link')).join('')}` : ''}${rest.length ? `<h3>Share a signal</h3>${rest.map(n => row(n, 'link', n === cur)).join('')}` : ''}${PARTS[x.p.type].circuit && legDir(x.p.type, x.l) !== 'in' ? '<h3>Hold it at a level</h3><div class="two"><button data-act="tie" data-v="=1">3.3 V, 1</button><button data-act="tie" data-v="=0">Ground, 0</button></div>' : ''}${others.length ? `<h3>Another part</h3>${others.slice(0, 80).map(o => `<button class="li" data-act="join" data-v="${esc(o.key)}"><span>${esc(whose(o))}</span>${sigOf(o.p, o.l) ? `<em class="use">${esc(sigOf(o.p, o.l))}</em>` : ''}</button>`).join('')}` : ''}${all.length || others.length ? '' : `<p>The code has no ${out ? 'output' : 'input'} for it yet.</p><button class="big" data-act="newport" data-v="${out ? 'output' : 'input'}">Add an ${out ? 'output' : 'input'} to the code</button>`}`);
+   ${free.length > (cur ? 0 : 1) ? `<h3>Free signals</h3>${free.slice(cur ? 0 : 1).map(n => row(n, 'link')).join('')}` : ''}${rest.length ? `<h3>Share a signal</h3>${rest.map(n => row(n, 'link', n === cur)).join('')}` : ''}${mine.length && on.free.length ? `<h3>On the board itself, moved to a pin here</h3>${mine.map(n => `<button class="li" data-act="link" data-v="${esc(n)}"><span><code>${esc(n)}</code><small>now on its ${esc(on.onboard[B.pins[n]]?.name || printed(B.pins[n]))}</small></span></button>`).join('')}` : ''}${PARTS[x.p.type].circuit && legDir(x.p.type, x.l) !== 'in' ? '<h3>Hold it at a level</h3><div class="two"><button data-act="tie" data-v="=1">3.3 V, 1</button><button data-act="tie" data-v="=0">Ground, 0</button></div>' : ''}${others.length ? `<h3>Another part</h3>${others.slice(0, 80).map(o => `<button class="li" data-act="join" data-v="${esc(o.key)}"><span>${esc(whose(o))}</span>${sigOf(o.p, o.l) ? `<em class="use">${esc(sigOf(o.p, o.l))}</em>` : ''}</button>`).join('')}` : ''}${all.length || others.length || mine.length ? '' : `<p>The code has no ${out ? 'output' : 'input'} for it yet.</p><button class="big" data-act="newport" data-v="${out ? 'output' : 'input'}">Add an ${out ? 'output' : 'input'} to the code</button>`}`);
   leg = x;
 }
 /** Where a probe goes: on any signal, the board's own too. */
@@ -224,7 +240,7 @@ export function pinSheet(id) {
 }
 export function pickPin(n) {
   const dir = bitDir(n), own = Object.entries(on.onboard).filter(([, o]) => o.dir === (dir === 'inout' ? 'out' : dir)), cell = (id, g, small, ok) => `<button data-act="setpin" data-n="${esc(n)}" data-v="${id}" ${ok ? '' : 'disabled'} class="${portAt(id) === n ? 'on' : ''}">${g}<small>${esc(portAt(id) || small)}</small></button>`;
-  app.sheet(`<h2>Pin for <code>${esc(n)}</code></h2><p>Its wires move with it. A used pin swaps.</p>${on.headers.map(h => `<h3>${h.name}, ${h.edge} edge</h3><div class="pins">${on.header.filter(p => p.h === h.name).map(p => cell(p.id, p.g, onBench(p.id) ? 'free' : on.onboard[p.id]?.name || 'power', onBench(p.id))).join('')}</div>`).join('')}<h3>On the board itself</h3>${own.map(([id, o]) => `<button class="li" data-act="setpin" data-n="${esc(n)}" data-v="${id}"><span><b>${o.name}</b><small>${esc(portAt(id) || 'free')}</small></span><em class="use">${portAt(id) === n ? 'Connected' : `Pin ${id}`}</em></button>`).join('')}`);
+  app.sheet(`<h2>Pin for <code>${esc(n)}</code></h2><p>Its wires move with it. A used pin swaps.</p>${on.headers.map(h => `<h3>${h.name}${h.edge ? `, ${h.edge} edge` : ''}</h3><div class="pins">${on.header.filter(p => p.h === h.name).map(p => cell(p.id, p.g, onBench(p.id) ? 'free' : on.onboard[p.id]?.name || 'power', onBench(p.id))).join('')}</div>`).join('')}<h3>On the board itself</h3>${own.map(([id, o]) => `<button class="li" data-act="setpin" data-n="${esc(n)}" data-v="${id}"><span><b>${o.name}</b><small>${esc(portAt(id) || 'free')}</small></span><em class="use">${portAt(id) === n ? 'Connected' : printed(id)}</em></button>`).join('')}`);
 }
 export function pinlist() {
   const line = ({ b }) => { const pin = B.pins[b], by = [...new Set(users(pin))], o = on.onboard[pin]; return `<button class="li" data-act="pick" data-v="${esc(b)}"><span><code>${esc(b)}</code><small>${o ? o.name : by.length ? esc(by.join(', ')) : 'nothing wired'}</small></span><em class="use ${pin ? '' : 'bad'}">${printed(pin)}</em></button>`; }, l = allBits();
@@ -238,19 +254,20 @@ export function selbar() {
   const see = panel && n.length ? '<button class="pri" data-act="scopen">Open screen</button>' : '';
   b.innerHTML = `<div class="hd"><b>${esc(title(sel))}</b><span>${PARTS[sel.type].hint ? `${esc(PARTS[sel.type].hint)}. ` : ''}${n.length ? esc(legs.length > 1 ? `${n.length} of ${legs.length} legs wired` : goes(B.links[`${sel.id}.${n[0]}`])) : PARTS[sel.type].hint ? 'Not wired yet' : 'not wired yet'}. Drag to move.</span></div>${colors ? `<div class="sw">${Object.keys(COL).map(c => `<button data-act="color" data-v="${c}" class="${c === sel.color ? 'on' : ''}" style="--c:${COL[c][0]}" aria-label="${c}"></button>`).join('')}</div>` : ''}${opt ? `<div class="two">${opt.map((t, i) => `<button data-act="low" data-v="${i}" class="${!!sel.low === !!i ? 'on' : ''}">${t}</button>`).join('')}</div>` : ''}<div class="btns">${see}${legs.length > 1 ? (bus ? '<button class="pri" data-act="bus">Wire it all</button>' : '') : `<button class="pri" data-act="wiresel">${n.length ? 'Rewire' : 'Wire it'}</button>`}${first ? '<button data-act="seecode">See in code</button>' : ''}<button class="del" data-act="delpart">Remove</button></div>`;
 }
-const held = () => on.buttons.filter(o => portAt(o.pin));   // (the board's buttons the design reads)
-const deckKeys = () => [...held().map(o => [o.key, o.key.toUpperCase(), portAt(o.pin)]), ...B.parts.flatMap(p => (PARTS[p.type].deck?.(p, l => sigOf(p, l)) || []).map(([k, a, b]) => [`${k}${p.id}`, a, b]))].slice(0, 5);
+const held = (l = on.buttons) => l.filter(o => portAt(o.pin));   // (the board's buttons the design reads)
+const deckKeys = () => [...held().map(o => [o.key, o.label, portAt(o.pin)]), ...B.parts.flatMap(keysOf), ...on.parts.filter(p => Object.values(p.links).some(portAt)).flatMap(p => (PARTS[p.type].panel ? [[`m${p.id}`, 'Screen', p.name]] : keysOf(p))), ...held(on.switches).map(o => [o.key, o.label, portAt(o.pin)])];
+const keysOf = p => (PARTS[p.type].deck?.(p, l => (p.links ? portAt(p.links[l]) : sigOf(p, l))) || []).map(([k, a, b]) => [`${k}${p.id}`, a, b]);
 export function deck() {
   const d = $('#deck'), ks = deckKeys(), serial = R.on && (portAt(on.tx?.pin) || portAt(on.rx?.pin)), sig = ks.join() + serial; d.hidden = !R.on || !!sel || S.view !== 'bench' || !(ks.length || serial);
   if (d.dataset.sig !== sig) { d.dataset.sig = sig; d.innerHTML = ks.map(([k, a, b]) => `<button data-hold="${k}">${a}<small>${esc(b)}</small></button>`).join('') + (serial ? '<button data-act="serial">Serial<small>terminal</small></button>' : ''); } deckOn();
 }
-export const deckOn = () => { for (const el of $$('[data-hold]')) { const k = el.dataset.hold; el.classList.toggle('on', !!B.state[k[0] === 'p' ? k.slice(1) : k]); } };
-export function hold(k, v) { const p = /^[p+-]/.test(k) && B.parts.find(q => String(q.id) === k.slice(1)); if (!p) key(k, v); else if (k[0] === 'p') press(p, v); else if (v) turn(p, k[0] === '+' ? 1 : -1); }
+export const deckOn = () => { for (const el of $$('[data-hold]')) { const k = el.dataset.hold; el.classList.toggle('on', !!B.state[/^p/.test(k) ? k.slice(1) : k]); } };
+export function hold(k, v) { const p = /^[p+m-]/.test(k) && partOf(k.slice(1)); if (!p) { if (!KEYS[k]?.lever) key(k, v); else if (v) { key(k, !B.state[k]); touch(); } } else if (k[0] === 'm') { if (v) openPanel(p, true); } else if (k[0] === 'p') press(p, v); else if (v) turn(p, k[0] === '+' ? 1 : -1); }
 
 /** The strip over the keys while a design runs: the board's LEDs and the bench's lights, the board's buttons at hand. */
 export function peek() {
   const k = $('#peek'); k.hidden = !R.on; if (!R.on) return; const mini = Object.keys(PARTS).filter(t => PARTS[t].mini).map(t => { const p = B.parts.find(q => q.type === t); return p ? PARTS[t].mini(p) : ''; });
-  k.innerHTML = `<div class="dots">${on.leds.map(o => `<i class="sq" data-lv="${o.key}" style="--c:${o.color}"></i>`).join('')}</div><div class="dots">${B.parts.map(p => PARTS[p.type].dot?.(p, l => sigOf(p, l)) || '').join('')}</div>${mini.join('')}<div class="gap"></div>${held().map(o => `<button data-hold="${o.key}">${o.key.toUpperCase()}</button>`).join('')}`; collect();
+  k.innerHTML = `<div class="dots">${held(on.leds).map(o => `<i class="sq" data-lv="${o.key}" style="--c:${o.color}"></i>`).join('')}</div><div class="dots">${B.parts.map(p => PARTS[p.type].dot?.(p, l => sigOf(p, l)) || '').join('')}</div>${mini.join('')}<div class="gap"></div>${held().slice(0, 4).map(o => `<button data-hold="${o.key}">${o.label}</button>`).join('')}`; collect();
 }
 export const legOn = (id, l) => { const r = cv.getBoundingClientRect(), [x, y] = legXY(legAt(`${id}.${l}`).p, l); return [r.left + V.x + x * Z(), r.top + V.y + y * Z()]; }, select = id => { sel = legsAll().find(x => String(x.p.id) === String(id))?.p || null; draw(); };
-export const pinAt = id => { const r = cv.getBoundingClientRect(), [x, y] = XY[id]; return [r.left + V.x + x * Z(), r.top + V.y + y * Z()]; };
+export const pinAt = id => { const r = cv.getBoundingClientRect(), [x, y] = XY[id] || KEYS[id].xy; return [r.left + V.x + x * Z(), r.top + V.y + y * Z()]; };
