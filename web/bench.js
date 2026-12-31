@@ -102,7 +102,7 @@ export function dial(p, i, v) {
   for (const el of $$(`[data-dial="${p.id}.${i}"]`)) { if (+el.value !== v) el.value = v; el.previousElementSibling.lastElementChild.textContent = d.say(v); }
   const g = $(`#gparts [data-part="${p.id}"]`); if (g) { g.innerHTML = partSvg(p, rowY(p.row), s)[1]; collect(); }
 }
-export function turn(p, d) { p.turn = (p.turn || 0) + d; buzz(6); app.turn(p.id, d); draw(); }
+export function turn(p, d) { p.turn = (p.turn || 0) + d; buzz(6); app.turn(p.id, d); draw(); const mine = on.parts.includes(p) && $(`#fixed [data-part="${p.id}"]`); if (mine) mine.outerHTML = own(p); }
 cv.addEventListener('pointerdown', e => {
   cancelAnimationFrame(glide); cv.setPointerCapture(e.pointerId); const [sx, sy] = at(e), [x, y] = toW(sx, sy); pts.set(e.pointerId, [sx, sy]);
   if (pts.size === 2 && !drag?.hold) { const [a, b] = [...pts.values()]; endDrag(true); g0 = { d: Math.hypot(a[0] - b[0], a[1] - b[1]), k: V.k, w: toW((a[0] + b[0]) / 2, (a[1] + b[1]) / 2) }; return; }

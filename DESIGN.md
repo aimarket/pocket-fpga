@@ -1,6 +1,6 @@
 # Pocket FPGA bench: design
 
-An offline Android app for trying Verilog ideas on a Tang Nano 20K away from a desk ("at the park"):
+An offline Android app for trying Verilog ideas on an FPGA board (first the Tang Nano 20K) away from a desk ("at the park"):
 write Verilog, wire parts on a bench, run it, look at the waves, build the `.fs`.
 
 **Why:** the smoothest possible phone UI for a program as complex as Silinx. The whole playground, on a phone.
@@ -44,6 +44,18 @@ Asked: "i would like the file and folders", in the code tab, behind a button lef
 - **Chosen: the path in the file's name**, as Silinx has it. Projects saved before open as they are, and the engine needed no change.
 - Not chosen: a separate tree of folders beside the files (two things to keep in step), and dragging files about (easy to do by mistake with a thumb:
   the dots have Move).
+
+## More boards and parts (30 December 2026)
+Asked: all of Silinx's boards and parts that make sense on a phone, none too heavy for one.
+- **Boards: Silinx's own data, taken out by a script** (`boards/make.mjs`), not 46 files by hand: its pins, places and drawings stay right as Silinx's are.
+- **Built on the phone only where it can be.** Tried here first: the Spartan-6 needs over one gigabyte of memory and the GateMate over two; Intel's chips and
+  the older Spartans need their maker's programs. Those boards
+  run on the bench, and their code and pins are shared for a computer. Said on the Build screen, not found out there.
+- **Parts that answer are circuits in the design's netlist** (`circuits/`, `engine/graft.js`). Not chosen: models in JavaScript beside the design, as the displays
+  are: a chip has to answer within a clock tick, and a call for each change of a wire is far too slow at 27 MHz. The models are Silinx's, or are tested against them.
+- **A voltage is 12 bits on a wire.** Not chosen: Silinx's solver of analog circuits (resistors and capacitors in any shape): the few that matter
+  beside an FPGA (an RC filter, a comparator, an ADC, a DAC) are parts here.
+- Left out: chips that join two wires either way (a netlist has a direction), boards with a processor (another app), and what the bench would only draw.
 
 ## Other decisions
 Name and look as the mockup; app id `io.pocketfpga.bench`; Android 10 or later; signed with a key made for it and kept

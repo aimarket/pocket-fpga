@@ -1,7 +1,7 @@
 {
   "name": "pocket-fpga",
-  "version": "1.3.2",
-  "description": "An offline Android app to write Verilog, wire it to an emulated Tang Nano 20K, run it and build its .fs",
+  "version": "2.0.0-beta",
+  "description": "An offline Android app to write Verilog, wire it to an emulated FPGA board, run it and build the board's file",
   "private": true,
   "type": "module",
   "license": "AGPL-3.0-only",

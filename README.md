@@ -2,8 +2,8 @@
 
 <img src="demo/cover.jpg" width="320" alt="The app on a phone: a Tang Nano 20K wired to a breadboard, all eight LEDs lit. An FPGA lab in your pocket.">
 
-An FPGA lab for an Android phone. Write Verilog, wire LEDs, buttons and screens to an emulated Sipeed Tang Nano 20K, run it, look at its
-waves, and build the board's real `.fs` file. **All of it on the phone, offline: the app has no network permission at all.**
+An FPGA lab for an Android phone. Write Verilog, wire LEDs, sensors, logic chips and screens to an emulated board, a Sipeed Tang Nano 20K or one
+of 46 more, run it, look at its waves, and build the board's real file. **All of it on the phone, offline: the app has no network permission at all.**
 
 | Wire it by touch | Run it | Change the code as it runs |
 |:-:|:-:|:-:|
@@ -14,7 +14,7 @@ waves, and build the board's real `.fs` file. **All of it on the phone, offline:
 | Down to a single clock tick | Two probes, on any pin | Yosys and nextpnr, in the app (sped up here) |
 | **Add parts** | **Files and folders** | **Even Pong** |
 | <img src="demo/part.gif" width="240" alt="An LED bar is picked from the list of parts and placed on the breadboard"> | <img src="demo/files.gif" width="240" alt="A folder is made and a file moved into it"> | <img src="demo/pong.gif" width="240" alt="Pong played with two buttons on a VGA screen"> |
-| 18 kinds, from an LED to a VGA screen | In a drawer over the code | The design draws every pixel |
+| 37 kinds, from an LED to an SD card, and 201 logic chips | In a drawer over the code | The design draws every pixel |
 
 ## Get it
 
@@ -26,20 +26,50 @@ installs over the old one and keeps the projects.
 
 - **Code**: checked as you type, with keys made for Verilog (or the phone's own: Menu, Keys). While a design runs, an edit
   that reads well restarts it. Test benches run too. Tap an open file's tab again to rename, share or delete it.
-- **Bench**: drag from a red ring to a gold pin, or tap the ring. Tap a part to select it, then drag it. Pinch to zoom.
+- **Bench**: drag from a red ring to a gold pin, to another part's leg or to a rail, or tap the ring. Tap a part to select it, then drag it.
+  Pinch to zoom. What a sensor senses, a knob's voltage or a clock's rate is a slider, moved while the design runs.
 - **Oscilloscope** (a part, under Measuring): its two probes go on any pin's signal and only listen. Tap it while the design runs for its
   large screen: draw a finger across to measure a time, pinch to change the time base (tap the time for its own choice), and pick
-  the edge it starts at. Probing signals near 27 MHz costs speed: the top line says so.
+  the edge it starts at. A wire that carries a voltage is shown in volts. Probing signals near 27 MHz costs speed: the top line says so.
 - **Waves**: every signal of the run; pinch down to one clock tick. Tap a selected bus's name to change its number format.
-- **Build**: Yosys, nextpnr and Apicula make the `.fs`. Load it from a computer: `openFPGALoader -b tangnano20k design.fs`.
+- **Build**: Yosys, nextpnr and what is known of each chip's bits make the board's file. Load it from a computer, as the app says for each
+  board: `openFPGALoader -b tangnano20k design.fs`.
+- **Boards** (Menu, Board): each with its own LEDs, buttons, switches, displays, VGA and keyboard sockets, and its headers' pins.
+
+## The boards
+
+| Chip | Run on the bench, and their file built on the phone |
+|---|---|
+| Gowin | Tang Nano 20K, 9K, 4K and 1K, Tang Primer 20K and 25K |
+| Lattice iCE40 | iCEBreaker, iCEstick, UPduino v3 |
+| Lattice ECP5 | ULX3S, OrangeCrab, Colorlight i5 |
+| Lattice MachXO2, MachXO3 | STEP-MXO2, MachXO3LF Starter Kit |
+| Lattice CrossLink-NX, Certus-NX | their evaluation boards |
+| Xilinx Spartan-3E | Basys2, Nexys2, Spartan-3E Starter Kit |
+| Xilinx 7 series and Zynq | Basys 3, Nexys A7, Arty A7, Cmod A7, Arty S7, Boolean Board, Urbana, Zybo Z7, Arty Z7, PYNQ-Z1 and Z2, Cora Z7. These take the longest to build |
+
+Only run on the bench, as their files need a computer (their makers' own programs, or more memory than a phone has); the app shares the code and the list
+of pins for it: Nexys3, Atlys, Mimas V2, EDGE Spartan 6, Cmod S6, Spartan-3A Starter Kit, Elbert V2, Spartan-3 Starter Board, Papilio One, GateMate
+Evaluation Board, DE10-Lite, DE0-CV, DE1-SoC, DE10-Nano, DE0-Nano, DE2-115.
+
+## The parts
+
+LEDs (one, RGB, a bar, a strip, a matrix); buttons, switches, a keypad, a PS/2 keyboard, a knob, a potentiometer; digits, a text display, an OLED, a VGA
+monitor; a buzzer, a servo, a stepper motor; thermometers (LM75, DHT11, DHT22, a thermistor), distance (HC-SR04), motion and light sensors; an
+ADC, a DAC, a comparator, an RC filter, a function generator, a clock source; an SD card; a logic probe, a voltmeter and an oscilloscope. And 201 logic
+chips of the 74 and 4000 series, from a 7400 to FIFOs.
 
 ## What it does not do
 
-- It does not program a board: the `.fs` is shared to a computer. **No `.fs` made by the app has been tried on a real board yet**
+- It does not program a board: its file is shared to a computer. **No file made by the app has been tried on a real board yet**, of any kind
   ([it is first on the roadmap](ROADMAP.md)); if you try one, please say how it went.
-- It knows one board, the Tang Nano 20K, without its HDMI and SDRAM, and Verilog only.
+- It knows Verilog only, and of the boards not their HDMI, SDRAM, audio or network chips.
 - Of Gowin's own blocks the bench runs the PLL (rPLL). Most memories and multipliers written as such can be built, not run; plain Verilog ones run.
-- A design too large to run at 27 MHz runs in slow motion, and the top line says how fast.
+- A design too large to run at the board's clock runs in slow motion, and the top line says how fast. On a board of 100 MHz or more, most do: a
+  slower clock made in the design does not help, the bench runs every tick of the board's.
+- Left out: chips that join wires either way (4016, 4051, 4066 and the like), loose resistors and capacitors, and boards with a processor (Arduino,
+  Pico, ESP32). [Silinx](https://github.com/pmnmalo/Silinx) has them.
+- The app takes about 155 MB, most of it what is known of the chips.
 
 What comes next is in [ROADMAP.md](ROADMAP.md).
 
@@ -51,7 +81,7 @@ the commit below.
     git clone https://github.com/aimarket/pocket-fpga
     git clone https://github.com/pmnmalo/Silinx && git -C Silinx checkout 813ab2c49
     cd pocket-fpga && npm install
-    node build.mjs            # dist/web: the page, the workers, the tools trimmed to the boards' chips (--tools: the tools again)
+    node build.mjs            # dist/web: the page, the workers, the tools with the boards' chips (--tools: the tools again)
     sh android/build.sh       # dist/pocket-fpga-bench.apk, signed
 
 The signing key is made on the first build, in `~/.config/pocket-fpga`. Keep it: a phone refuses an update signed by another
@@ -64,7 +94,8 @@ A part, a board or a language is one file to add: [CONTRIBUTING.md](CONTRIBUTING
 Copyright 2026 aimarket. Free software under the [GNU Affero General Public License, version 3 only](LICENSE), with no warranty. What you design with it is yours,
 and the ideas it gives you to start from are free to reuse with no conditions, not even credit ([0BSD](web/samples/LICENSE)).
 
-It stands on [Silinx](https://github.com/pmnmalo/Silinx) by Pedro Maló (the simulation, the checks, the board's drawing),
-[Yosys](https://github.com/YosysHQ/yosys), [nextpnr](https://github.com/YosysHQ/nextpnr), [Project Apicula](https://github.com/YosysHQ/apicula) and
-[YoWASP](https://yowasp.org). Who made what is in [NOTICE.md](NOTICE.md), their terms and sources in [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md),
-and in the app under Menu, About. Not made by, nor tied to, any of them, Sipeed or Gowin.
+It stands on [Silinx](https://github.com/pmnmalo/Silinx) by Pedro Maló (the simulation, the checks, the chips' models, the boards and
+their drawings), [Yosys](https://github.com/YosysHQ/yosys), [nextpnr](https://github.com/YosysHQ/nextpnr), [Project Apicula](https://github.com/YosysHQ/apicula),
+[IceStorm](https://github.com/YosysHQ/icestorm), [Trellis](https://github.com/YosysHQ/prjtrellis), [Oxide](https://github.com/gatecat/prjoxide),
+[X-Ray](https://github.com/f4pga/prjxray) and [YoWASP](https://yowasp.org). Who made what is in [NOTICE.md](NOTICE.md), their terms and sources in [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md),
+and in the app under Menu, About. Not made by, nor tied to, any of them, nor the makers of the boards and chips.

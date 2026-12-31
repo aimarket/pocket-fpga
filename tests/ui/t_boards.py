@@ -29,8 +29,10 @@ with app() as a:
     # the Spartan-3E board's display and its knob
     pick(a, 'spartan 3e', 's3e-starter'); a.sample('hello'); a.run(); a.wait("fpga.R.f.d.lcd?.lines?.[1]?.includes('Verilog') || fpga.R.last?.lcd?.lines?.[1]?.includes('Verilog')", 15000); a.ms(200); a.shot('lcd'); assert a.ev("[...document.querySelectorAll('[data-part=lcd] .mono text')].map(e => e.textContent).join('')") == 'HellofromVerilog'; a.tap('#run'); a.ms(200)
     code(a, 'knob', KNOB); a.run(); a.ms(300); a.shot('knob'); names = a.ev("[...document.querySelectorAll('#deck button')].map(b => b.innerText)"); right = [n for n in names if 'right' in n.lower() or '+' in n or 'Turn' in n]; print(names); assert right, names
+    mark = "document.querySelector('#fixed [data-part=knob] path').getAttribute('d')"; was = a.ev(mark)
     for _ in range(2): a.g.locator('#deck button').filter(has_text=right[-1].split('\n')[0]).last.tap(); a.ms(250)
     a.wait("fpga.R.f.l.led1 === 1 && fpga.R.f.l.led0 === 0")
+    assert a.ev(mark) != was
     # a light for a signal that is on the board's own LED: it moves to a pin of a header; and a wired signal keeps its wire on another board
     pick(a, 'basys', 'basys3'); a.sample('blank'); assert a.ev("fpga.B.pins['led[0]']") == 'U16'; a.tap('#add'); a.ms(350); a.tap('[data-act=addpart][data-v=led]'); a.ms(450); a.shot('ownled'); a.tap('[data-act=link][data-v="led[0]"]'); a.ms(300)
     at = a.ev("fpga.B.pins['led[0]']"); assert at != 'U16' and list(a.ev("fpga.B.links").values()) == [at], at; a.tap('#undo'); a.ms(200); assert a.ev("[fpga.B.pins['led[0]'], Object.keys(fpga.B.links).length]") == ['U16', 0]
