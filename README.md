@@ -16,14 +16,24 @@ waves, and build the board's real `.fs` file. **All of it on the phone, offline:
 | <img src="demo/part.gif" width="240" alt="An LED bar is picked from the list of parts and placed on the breadboard"> | <img src="demo/files.gif" width="240" alt="A folder is made and a file moved into it"> | <img src="demo/pong.gif" width="240" alt="Pong played with two buttons on a VGA screen"> |
 | 18 kinds, from an LED to a VGA screen | In a drawer over the code | The design draws every pixel |
 
+## The 2.0 beta: 47 boards
+
+<img src="demo/boards.jpg" alt="The 47 boards as the app draws them, from the Tang Nano 20K to the DE2-115">
+
+| Pick a board | Import a project | Logic chips |
+|:-:|:-:|:-:|
+| <img src="https://raw.githubusercontent.com/aimarket/pocket-fpga/v2.0.0-beta/demo/boards.gif" width="240" alt="The running light moves from a Tang Nano 20K to a Basys 3 and runs there"> | <img src="https://raw.githubusercontent.com/aimarket/pocket-fpga/v2.0.0-beta/demo/import.gif" width="240" alt="A zip is imported: its board and pins are found, and it runs"> | <img src="https://raw.githubusercontent.com/aimarket/pocket-fpga/v2.0.0-beta/demo/chips.gif" width="240" alt="A decade counter is found by name, wired to a clock and an LED bar, and runs"> |
+| The project moves to it, pins and all | A zip from GitHub, with its board and pins | 201 of them, wired leg to leg |
+
+With 37 kinds of parts, sensors and a motor among them, and export to [Silinx](https://github.com/pmnmalo/Silinx).
+**[Get the beta](https://github.com/aimarket/pocket-fpga/releases/tag/v2.0.0-beta)**, or [see all it does](https://github.com/aimarket/pocket-fpga/tree/v2.0.0-beta#readme).
+It takes 155 MB, not 26. It installs over this version and keeps the projects, but going back means uninstalling it, which deletes them.
+
 ## Get it
 
 Download the APK of the [latest release](https://github.com/aimarket/pocket-fpga/releases/latest) on the phone, open it, and allow "install unknown
 apps" when asked. It needs Android 10 or later, with Android System WebView 137 or later (2025; the Play Store keeps it up to date). A newer APK
 installs over the old one and keeps the projects.
-
-**More boards and parts:** the [2.0 beta](https://github.com/aimarket/pocket-fpga/releases/tag/v2.0.0-beta) has 47 boards, 37 kinds of parts and 201
-logic chips. It takes 155 MB, not 26. It installs over this one and keeps the projects, but going back means uninstalling it, which deletes them.
 
 ## What it does
 
