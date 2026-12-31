@@ -18,7 +18,10 @@ of 46 more, run it, look at its waves, and build the board's real file. **All of
 
 ## Get it
 
-Download the APK from the [releases](https://github.com/aimarket/pocket-fpga/releases) on the phone, open it, and allow "install unknown apps"
+**This is the 2.0 beta.** The [latest release](https://github.com/aimarket/pocket-fpga/releases/latest) is smaller (26 MB) and knows the Tang Nano
+20K only.
+
+Download the APK of the [beta](https://github.com/aimarket/pocket-fpga/releases/tag/v2.0.0-beta) on the phone, open it, and allow "install unknown apps"
 when asked. It needs Android 10 or later, with Android System WebView 137 or later (2025; the Play Store keeps it up to date). A newer APK
 installs over the old one and keeps the projects.
 
