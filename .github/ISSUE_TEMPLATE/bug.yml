@@ -1,0 +1,21 @@
+name: Something does not work
+description: The app does something wrong, or does not do what it says
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes: { label: What happened, description: "What you did, what you expected, what came instead. A screenshot helps." }
+    validations: { required: true }
+  - type: input
+    id: version
+    attributes: { label: Version, description: "Menu, About and licences", placeholder: "2.0.0-beta" }
+    validations: { required: true }
+  - type: input
+    id: board
+    attributes: { label: Board in the app, placeholder: "Tang Nano 20K" }
+  - type: input
+    id: phone
+    attributes: { label: Phone and Android version }
+  - type: textarea
+    id: code
+    attributes: { label: The Verilog that shows it, description: "As short as you can. Issues are public: nothing private.", render: verilog }

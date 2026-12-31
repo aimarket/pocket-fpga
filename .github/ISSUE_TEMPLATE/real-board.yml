@@ -1,0 +1,19 @@
+name: I tried a file on a real board
+description: It worked, or it did not. Both help a lot, as no file of the app has been tried on a real board yet
+labels: [real board]
+body:
+  - type: input
+    id: board
+    attributes: { label: Which board, placeholder: "Tang Nano 20K" }
+    validations: { required: true }
+  - type: dropdown
+    id: result
+    attributes: { label: How it went, options: ["It works as on the bench", "It works, but not as on the bench", "It does not work", "It could not be loaded"] }
+    validations: { required: true }
+  - type: textarea
+    id: what
+    attributes: { label: The design, and what the board did, description: "An example project of the app is best: say which one, and how you loaded the file." }
+    validations: { required: true }
+  - type: input
+    id: version
+    attributes: { label: Version, description: "Menu, About and licences", placeholder: "2.0.0-beta" }
