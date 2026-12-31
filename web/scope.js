@@ -1,6 +1,6 @@
 // The oscilloscope as one sees it: small on its part, and large at the bench's foot with its knobs. There a finger drawn across measures
 // the time between two places (it catches the edges near it), and two fingers change the time base.
-import { $, B, R, S, app, buzz, esc, touch } from './state.js';
+import { $, B, R, S, app, buzz, esc, netName, touch } from './state.js';
 import { DIVS, TIMEBASES, measureText } from '../../Silinx/core/scope.js';
 import { BOTH, HIGH, MODES, NONE } from '../engine/scope.js';
 import { PROBE } from '../parts/scope.js';
@@ -12,8 +12,9 @@ export const isOpen = () => !!part();
 function picture(c, w, h, s, lw) {
   c.fillStyle = '#0a1118'; c.fillRect(0, 0, w, h); c.strokeStyle = '#ffffff1f'; c.lineWidth = Math.max(1, lw / 2); c.beginPath(); for (let i = 1; i < DIVS; i++) { c.moveTo(i * w / DIVS, 0); c.lineTo(i * w / DIVS, h); } c.moveTo(0, h / 2); c.lineTo(w, h / 2); c.stroke();
   const on = (s?.ch || []).map((x, k) => ({ x, k })).filter(y => y.x), H = h / Math.max(1, on.length); if (s?.at) { c.fillStyle = '#fff'; c.beginPath(); c.moveTo(s.at * w - 3 * lw, 0); c.lineTo(s.at * w + 3 * lw, 0); c.lineTo(s.at * w, 4.5 * lw); c.fill(); }
-  on.forEach(({ x: { e }, k }, i) => {
-    const hi = i * H + H * 0.2, lo = i * H + H * 0.84, y = v => (v === HIGH ? hi : lo); c.strokeStyle = c.fillStyle = INK[k]; c.lineWidth = lw; c.lineJoin = 'round'; c.beginPath(); let pen = false;
+  on.forEach(({ x: { e, v: volts }, k }, i) => {
+    const hi = i * H + H * 0.2, lo = i * H + H * 0.84, V = z => lo - z * (lo - hi), y = v => (v === HIGH ? hi : lo); c.strokeStyle = c.fillStyle = INK[k]; c.lineWidth = lw; c.lineJoin = 'round'; c.beginPath(); let pen = false;
+    if (volts) { for (let j = 0; j < volts.length; j += 3) { const a = volts[j] * w, l = volts[j + 1], u = volts[j + 2]; if (l === null) { pen = false; continue; } if (pen) c.lineTo(a, V(l)); else c.moveTo(a, V(l)); if (u !== l) c.lineTo(a, V(u)); pen = true; } c.stroke(); return; }
     for (let j = 0; j < e.length; j += 2) {
       const a = e[j] * w, b = j + 2 < e.length ? e[j + 2] * w : w, v = e[j + 1]; if (v === NONE) { pen = false; continue; }
       if (v === BOTH) { c.globalAlpha = 0.6; c.fillRect(a, hi, Math.max(b - a, lw / 2), lo - hi); c.globalAlpha = 1; pen = false; continue; }
@@ -32,7 +33,7 @@ export function paint() {
   if (marks && s) { const [a, b] = marks.map(x => x * w), d = Math.abs(marks[1] - marks[0]) * (s.b - s.a); c.fillStyle = '#ffffff26'; c.fillRect(Math.min(a, b), 0, Math.abs(b - a), h); c.strokeStyle = '#fff'; c.lineWidth = 1.5; c.beginPath(); for (const x of [a, b]) { c.moveTo(x, 0); c.lineTo(x, h); } c.stroke(); if (d) say(`${secs(d)}, ${hertz(1 / d)}`, (a + b) / 2, h / 2 - 12); }
   else { const why = !s || !s.ch.some(Boolean) ? (Object.keys(B.links).some(k => k.startsWith(`${p.id}.CH`)) ? (s ? '' : 'Press Run') : 'Wire a probe to a pin first') : s.wait ? 'Waiting for an edge' : ''; if (why) say(why, w / 2, h / 2 - 12); }
   const text = (q, t) => { const el = $(q); if (el.innerHTML !== t) el.innerHTML = t; }, d = p.tdiv || s?.tdiv || 1e-3;
-  text('#sch', ['CH1', 'CH2'].map((n, k) => { const x = s?.ch[k], m = x?.m; return x ? `<span style="color:${INK[k]}"><b>${esc(x.name)}</b>${m?.frequency ? `${hertz(m.frequency)}${m.duty ? `, high ${Math.round(m.duty)} %` : ''}` : m ? `steady ${m.level}` : ''}</span>` : ''; }).join('') || '<span>Oscilloscope</span>');
+  text('#sch', ['CH1', 'CH2'].map((n, k) => { const x = s?.ch[k], m = x?.m; return x ? `<span style="color:${INK[k]}"><b>${esc(netName(x.name))}</b>${m?.max !== undefined && x.v ? (m.max - m.min > 0.02 ? `${m.min.toFixed(1)} to ${m.max.toFixed(1)} V${m.frequency ? `, ${hertz(m.frequency)}` : ''}` : `${(m.mean ?? 0).toFixed(2)} V`) : m?.frequency ? `${hertz(m.frequency)}${m.duty ? `, high ${Math.round(m.duty)} %` : ''}` : m ? `steady ${m.level}` : ''}</span>` : ''; }).join('') || '<span>Oscilloscope</span>');
   text('#sct', `${secs(d)}<small>${p.tdiv ? 'a square' : 'auto'}</small>`); text('#scm', { auto: 'Auto<small>always on</small>', normal: 'Normal<small>on an edge</small>', single: 'Single<small>first edge</small>' }[p.mode || 'auto']);
   text('#sce', `CH${p.src === 2 ? 2 : 1} ${p.edge === 'fall' ? '↓' : '↑'}<small>starts at</small>`); $('#sca').hidden = !s?.held; $('#sce').hidden = !!s?.held;
 }

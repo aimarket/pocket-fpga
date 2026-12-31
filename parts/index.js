@@ -4,6 +4,7 @@
 //   name, group    what it is called, and the heading it is offered under        icon   its picture there (24 x 24, strokes)
 //   rows, wide     its height in rows of holes; wide: across the middle          legs   { name: [side: 'L', 'R', or '' its own, row] }
 //   dir            'out' the design drives it, 'in' it drives the design, 'io' both ways, 'any' it only listens (a probe); or each leg's: { name: … }
+//   volts          the legs that carry a voltage: 12 bits in its circuit, a level elsewhere
 //   label(leg)     the leg's name, where the part's own drawing has it     hint   a line on what it is, in the list
 //   svg(p, pen, state)     [what lies under the wires, the part itself] as SVG text; pen: kit.js. data-lv="id.key" on what shines with a light
 // and only where it has any: its settings, kept with the project
@@ -22,6 +23,7 @@
 // what a finger does to it: its state is a number, 0 at rest
 //   press(state, down, i)      the state after a finger goes down or up; at(x, y): which of its keys (i) is there, -1 none
 //   drive(p, state, w)         the state put on its legs: w.set(leg, level)
+//   dial           its sliders: [{ name, min, max, step, start, say(v) }…]: its state is then where they are, [v…], kept with the project
 //   steps(d)       a knob's turn by one: [[seconds, leg, level]…]                 stays   true: the state stays when the run stops
 //   deck(p, sig)   its buttons under the bench: [['p' press, '+' or '-' turn; label, small text]…]
 //   hidden         true: not offered, a board's own (boards/)
@@ -43,9 +45,21 @@ import oled from './oled.js';
 import vga, { vgaport } from './vga.js';
 import buzzer from './buzzer.js';
 import servo from './servo.js';
+import stepper from './stepper.js';
+import logicprobe from './probe.js';
+import voltmeter from './voltmeter.js';
 import scope from './scope.js';
+import lm75 from './lm75.js';
+import { dht11, dht22 } from './dht.js';
+import sonar from './sonar.js';
+import pir from './pir.js';
+import { ldr, pot, thermistor } from './volts.js';
+import { ad1, compare, da2, fgen, rc, ticker } from './analog.js';
+import sdcard from './sdcard.js';
 import { CHIPS } from './chips.js';
 
 /** By the name a project keeps: never change one. */
-export const PARTS = { led, rgb, bar, strip, matrix, button, switch: slide, dip, keypad, encoder, seg7, seg4, lcd, oled, vga, buzzer, servo, scope, vgaport, lcdport, ...CHIPS };
+export const PARTS = { led, rgb, bar, strip, matrix, button, switch: slide, dip, keypad, encoder, seg7, seg4, lcd, oled, vga, buzzer, servo, stepper, logicprobe, voltmeter, scope, lm75, dht11, dht22, sonar, pir, pot, ldr, thermistor, ad1, da2, compare, rc, fgen, ticker, sdcard, vgaport, lcdport, ...CHIPS };
+/** A part's state as its file reads it: a number, or where its sliders are, those never moved at their start. */
+export const stateOf = (P, s) => (P.dial ? P.dial.map((d, i) => s?.[i] ?? d.start) : s || 0);
 export const legDir = (type, leg) => { const d = PARTS[type].dir; return typeof d === 'string' ? d : d[leg]; };

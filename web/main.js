@@ -33,7 +33,7 @@ let ct = 0, seq = 0;
 async function check() {
   clearTimeout(ct); ct = 0; const b = B(), n = ++seq; let r; try { r = await checker.ask('check', { files: b.files, prefer: b.prefer }); } catch (e) { r = { diags: [{ file: b.files[0].name, line: 1, severity: 'error', message: e.message }], ports: [], benches: [] }; }
   if (n !== seq || b !== B()) return; b.diags = r.diags; b.benches = r.benches; b.tops = r.tops; let moved = false;
-  if (!errors().length && r.top) { b.top = r.top; moved = rename(b, r.ports) || moved; moved = st.setPorts(r.ports) || moved; if (b.wires) { for (const [k, bit] of Object.entries(b.wires)) if (b.pins[bit]) b.links[k] = b.pins[bit]; delete b.wires; moved = true; } } else if (!errors().length) { b.top = null; }
+  if (!errors().length && r.top) { b.top = r.top; moved = rename(b, r.ports) || moved; moved = st.setPorts(r.ports) || moved; if (b.wires) { for (const [k, bit] of Object.entries(b.wires)) if (/^[#=]/.test(bit)) b.links[k] = bit; else if (b.pins[bit]) b.links[k] = b.pins[bit]; delete b.wires; moved = true; } } else if (!errors().length) { b.top = null; }
   if (moved) { touch(); bench.draw(); } code.diagnosed(); chrome(); fresh();
 }
 app.check = now => { if (now) return check(); clearTimeout(ct); ct = setTimeout(check, 160); };
@@ -54,7 +54,7 @@ async function start(quiet) {
   } catch (e) { if (quiet) app.toast(e.message.split('\n')[0]); else { stop(); app.sheet(`<h2>This cannot run here</h2><p>${esc(e.message.split('\n')[0])}</p>${/no model of|port named/.test(e.message) ? `<p>${board().family.blocks}</p>` : ''}`); } } finally { R.starting = false; bench.deck(); code.refresh(); chrome(); if (!quiet) bench.draw(); }
 }
 /** What is held let go: the switches stay as they are. */
-function rest(b) { b.state ||= {}; for (const p of b.parts) if (!PARTS[p.type].stays) delete b.state[p.id]; for (const o of boardOf(b.board).buttons) delete b.state[o.key]; }
+function rest(b) { b.state ||= {}; for (const p of b.parts) if (!PARTS[p.type].stays && !PARTS[p.type].dial) delete b.state[p.id]; for (const o of boardOf(b.board).buttons) delete b.state[o.key]; }
 function stop() { if (R.on) app.engine('look', { on: true }).catch(() => {}); R.on = false; clearTimeout(again); rest(B()); dark(); hush(); bench.draw(); code.refresh(); chrome(); if (S.tab === 'waves') waves.enter(); }
 /** The code changed and reads well while it runs: run it anew. */
 function fresh() { clearTimeout(again); if (R.on && !errors().length && B().top && R.src !== text()) again = setTimeout(() => R.on && start(true), 500); }
@@ -103,7 +103,8 @@ const ofSample = k => { const s = SAMPLES[k], b = blank(), on = boardOf(b.board)
 function clean(x) {
   if (!x || typeof x !== 'object' || !Array.isArray(x.files) || !x.files.length) throw new Error('That is not a project of this app'); if (x.board && !Object.hasOwn(BOARDS, x.board)) throw new Error('That project is for a board this app does not have'); const obj = o => (o && typeof o === 'object' && !Array.isArray(o) ? o : {}), strs = o => Object.fromEntries(Object.entries(obj(o)).filter(([, v]) => typeof v === 'string')), num = v => Number.isInteger(v);
   const parts = (Array.isArray(x.parts) ? x.parts : []).filter(p => p && Object.hasOwn(PARTS, p.type) && num(p.id) && num(p.row) && /^[LRC]$/.test(p.side)).map(p => ({ id: p.id, type: p.type, row: p.row, side: p.side, ...PARTS[p.type].keep?.(p), ...(p.low && { low: true }) }));
-  return { ...blank(), board: x.board || undefined, name: free(String(x.name || 'Project').slice(0, 60)), files: x.files.map((f, i) => ({ name: tidy(String(f?.name ?? '').slice(-200)) || `file${i}${LANGUAGES[0].ext}`, text: String(f?.text ?? '') })), ...(Array.isArray(x.dirs) && { dirs: x.dirs.map(d => tidy(String(d).slice(-200))).filter(Boolean) }), parts, pins: strs(x.pins), links: Object.fromEntries(Object.entries(strs(x.links)).filter(([k, v]) => /^\d+\.\w+$/.test(k) && /^([\w-]+|#\d+\.\w+|=[01])$/.test(v))), ...(num(x.baud) && { baud: x.baud }) };
+  return { ...blank(), board: x.board || undefined, name: free(String(x.name || 'Project').slice(0, 60)), files: x.files.map((f, i) => ({ name: tidy(String(f?.name ?? '').slice(-200)) || `file${i}${LANGUAGES[0].ext}`, text: String(f?.text ?? '') })), ...(Array.isArray(x.dirs) && { dirs: x.dirs.map(d => tidy(String(d).slice(-200))).filter(Boolean) }), parts, pins: strs(x.pins), links: Object.fromEntries(Object.entries(strs(x.links)).filter(([k, v]) => /^\d+\.\w+$/.test(k) && /^([\w-]+|#\d+\.\w+|=[01])$/.test(v))), ...(num(x.baud) && { baud: x.baud }),
+    state: Object.fromEntries(parts.filter(p => PARTS[p.type].dial && Array.isArray(x.state?.[p.id])).map(p => [p.id, PARTS[p.type].dial.map((d, i) => { const v = x.state[p.id][i]; return Number.isFinite(v) ? Math.min(d.max, Math.max(d.min, v)) : d.start; })])) };
 }
 function openP(b) {
   if (R.on) stop(); if (B()) st.flush(); rest(b); st.setB(b); S.cur = b.id; undo = []; Object.assign(R, { on: false, f: null, info: null, s: {}, vga: null, test: null, last: {}, tx: '' }); closePanels(); tree.close(); app.engine('drop').catch(() => {}); bench.unselect(); bench.mount(); bench.home(); waves.fresh('run'); code.open(0); bench.draw(); app.view(S.view); make.opened(); if (S.tab === 'build') make.draw(); st.flush(); chrome(); return check();

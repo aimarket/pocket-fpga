@@ -2,6 +2,8 @@
 // from Verilog by circuits/make.mjs), joined to the design's pins and to the other parts' legs, so that each answers within the cycle it is asked in.
 import { splitPads } from '../../Silinx/core/compiled-inout.js';
 
+/** Bit i of a net of n bits, of what gives other than n: a voltage is 12 bits, a level one; a voltage read as a level is its highest bit. */
+const as = (l, i, n) => (l.length === n ? l[i] : l.length === 1 ? l[0] : l[l.length - 1]);
 const bin = v => (typeof v === 'number' ? v.toString(2).padStart(32, '0') : v);
 const maxBit = mod => { let m = 2; const see = b => { if (typeof b === 'number' && b > m) m = b; }; Object.values(mod.ports).forEach(p => p.bits.forEach(see)); Object.values(mod.cells).forEach(c => Object.values(c.connections).forEach(l => l.forEach(see))); Object.values(mod.netnames).forEach(n => n.bits.forEach(see)); return m; };
 
@@ -23,7 +25,7 @@ export function netsOf(parts, links, pinBit, legsOf) {
  *  through the circuits are cut (unloop). Gives { mod, clock (the port's name), nets: { name: { dir, bits: its level, hand: the bits the outside sets, driven } },
  *  outs: { id: { an output for the screen: its bits } }, clashes: [names of the design's outputs a chip drives too] }. */
 export function graft(module, { ports, circuits, names, fingers, clock, hz, loops = false }) {
-  const { mod } = splitPads(module), m = { ...mod, ports: { ...mod.ports }, cells: { ...mod.cells } }, nets = {}, outs = {}, clashes = []; let top = 1 + maxBit(mod);
+  const { mod } = splitPads(module), m = { ...mod, ports: { ...mod.ports }, cells: { ...mod.cells }, netnames: { ...mod.netnames } }, nets = {}, outs = {}, clashes = []; let top = 1 + maxBit(mod);
   const fresh = n => Array.from({ length: n }, () => top++), one = p => p.bits;
   const cell = (id, type, params, con, out = 'Y') => { m.cells[`:${id}`] = { hide_name: 1, type, parameters: Object.fromEntries(Object.entries(params).map(([k, v]) => [k, bin(v)])), attributes: {}, port_directions: Object.fromEntries(Object.keys(con).map(k => [k, k === out ? 'output' : 'input'])), connections: con }; };
   for (const [name, [dir, bit, port, i]] of Object.entries(ports)) nets[name] = { dir, bits: [bit], hand: dir === 'out' ? null : [one(m.ports[port])[i]], driven: dir !== 'in' };
@@ -46,9 +48,10 @@ export function graft(module, { ports, circuits, names, fingers, clock, hz, loop
   const gives = new Map();
   for (const c of circuits) {
     let base = 0; const at = new Map(), map = b => { if (typeof b !== 'number') return b; if (at.has(b)) return at.get(b); if (base + b >= top) top = base + b + 1; return base + b; }, set = (p, l) => p.b.forEach((b, i) => { if (typeof b === 'number') at.set(b, l(i)); });
-    for (const [leg, p] of Object.entries(c.net.ports)) if (p.d !== 'o') set(p, leg === '_clk' ? () => main[1] : leg === '_hz' ? i => String(hz >>> i & 1) : leg === '_ctl' ? (l => { m.ports[`ctl:${c.id}`] = { direction: 'input', bits: l }; return i => l[i]; })(fresh(p.b.length)) : i => nets[c.legs[leg]]?.bits[i] ?? String(+c.floats));
+    for (const [leg, p] of Object.entries(c.net.ports)) if (p.d !== 'o') set(p, leg === '_clk' ? () => main[1] : leg === '_hz' ? i => String(hz >>> i & 1) : leg === '_ctl' ? (l => { m.ports[`ctl:${c.id}`] = { direction: 'input', bits: l }; return i => l[i]; })(fresh(p.b.length)) : i => (nets[c.legs[leg]] ? as(nets[c.legs[leg]].bits, i, p.b.length) : String(+c.floats)));
     base = top;
     c.net.cells.forEach(([type, params, con, outs], i) => { m.cells[`:${c.id}:${i}`] = { hide_name: 1, type, parameters: Object.fromEntries(Object.entries(params).map(([k, v]) => [k, k === 'MEMID' ? `\\:${c.id}:${i}` : bin(v)])), attributes: {}, port_directions: Object.fromEntries(Object.keys(con).map(k => [k, outs.includes(k) ? 'output' : 'input'])), connections: Object.fromEntries(Object.entries(con).map(([k, l]) => [k, l.map(map)])) }; });
+    if (c.net.ones) m.netnames[`:${c.id}`] = { hide_name: 1, bits: c.net.ones.map(map), attributes: { init: '1'.repeat(c.net.ones.length) } };
     for (const [leg, p] of Object.entries(c.net.ports)) if (p.d !== 'i') { if (/^s_/.test(leg)) (outs[c.id] ||= {})[leg.slice(2)] = p.b.map(map); else gives.set(`${c.id}.${leg}`, { v: (p.o || p.b).map(map), e: p.e?.map(map) }); }
   }
 
@@ -56,11 +59,11 @@ export function graft(module, { ports, circuits, names, fingers, clock, hz, loop
   let k = 0; const gone = new Set();
   for (const [n, of] of drivers) {
     const net = nets[n], open = net.dir === 'inout' || !!net.hand || of.some(d => d.open);
-    net.to.forEach((to, i) => {
-      const l = of.flatMap(({ c, leg }) => { const g = gives.get(`${c.id}.${leg}`), v = g.v[i], e = g.e?.[i] ?? '1'; if (v === undefined) return []; if (e === '1') return [v]; const y = fresh(1); cell(`j${k++}`, '$mux', { WIDTH: 1 }, { A: [open ? '1' : '0'], B: [v], S: [e], Y: y }); return y; }).concat(net.hand ? [net.hand[i]] : []);
-      if (l.length === 1) cell(`j${k++}`, '$pos', { A_SIGNED: 0, A_WIDTH: 1, Y_WIDTH: 1 }, { A: l, Y: [to] }); else cell(`j${k++}`, open ? '$reduce_and' : '$reduce_or', { A_SIGNED: 0, A_WIDTH: l.length, Y_WIDTH: 1 }, { A: l, Y: [to] });
-      gone.add(to);
-    });
+    const all = net.to.map((_, i) => of.flatMap(({ c, leg }) => { const g = gives.get(`${c.id}.${leg}`), n = net.to.length, v = as(g.v, i, n), e = g.e ? as(g.e, i, n) : '1'; if (e === '1') return [v]; const y = fresh(1); cell(`j${k++}`, '$mux', { WIDTH: 1 }, { A: [open ? '1' : '0'], B: [v], S: [e], Y: y }); return y; }).concat(net.hand ? [as(net.hand, i, net.to.length)] : []));
+    // (one alone: the whole at once, which a voltage is quicker as)
+    if (all.every(l => l.length === 1)) cell(`j${k++}`, '$pos', { A_SIGNED: 0, A_WIDTH: all.length, Y_WIDTH: all.length }, { A: all.flat(), Y: net.to });
+    else all.forEach((l, i) => cell(`j${k++}`, open ? '$reduce_and' : '$reduce_or', { A_SIGNED: 0, A_WIDTH: l.length, Y_WIDTH: 1 }, { A: l, Y: [net.to[i]] }));
+    for (const to of net.to) gone.add(to);
   }
   // (the design's inputs a circuit drives are the outside's no more: what is left of their ports, inputs of their own)
   for (const [p, port] of Object.entries(m.ports)) if (port.direction === 'input' && port.bits.some(b => gone.has(b))) { delete m.ports[p]; const left = port.bits.filter(b => !gone.has(b)); if (left.length) m.ports[`${p}:rest`] = { direction: 'input', bits: left }; }

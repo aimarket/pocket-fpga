@@ -38,6 +38,12 @@ export async function netlist(files, top, run) {
   return netlistOf(design, { run });
 }
 
+const STEP = 16;   // (of 4095)
+/** Bits as one number: a stretch of a variable's as they lie, others added up. */
+function sum(bits) {
+  const at = bits.map(x => /^\(*(v\d+)(?: >>> (\d+))?\)*(?: & 1\)*)?$/.exec(x)), from = +(at[0]?.[2] || 0);
+  return bits.length > 1 && at.every((m, i) => m && m[1] === at[0][1] && +(m[2] || 0) === from + i) ? `(${at[0][1]} >>> ${from}) & ${2 ** bits.length - 1}` : bits.map((x, i) => (i ? `(${x}) * ${2 ** i}` : `(${x})`)).join(' + ');
+}
 /** The netlist compiled: { model }, its code's state saved and loaded whole (inst.snap(), inst.load()); with `watch`, the parts'
  *  levels, pairs, pins and screen (compileNetlist's), and `tracks` ([variable index…]) recorded: every change of each, up to
  *  a budget between two takes; `probes` ([[net bit]…]): an oscilloscope's, inst.probes(). */
@@ -48,10 +54,10 @@ export function build(json, top, { clock = null, watch = null, tracks = [], prob
   const model = compileNetlist(json, { top, clock, watch: w });
   let code = model.code;
   if (probes.length) {
-    // (each change: in the burst while it lasts, and among the first three of its slice; none is looked at before cycle PA)
+    // (each change, a voltage's of 13 mV or more: in the burst while it lasts, and among the first three of its slice; none is looked at before cycle PA)
     const test = i => `\\{ const t = ([^\\n]*?); if \\(t !== q${i}\\) \\{ PT\\.push\\(UB \\+ cy, ${i}, t\\); q${i} = t; \\} \\}`; let i = ears.length, hits = 0; const at = [];
     probes.forEach((p, k) => {
-      at.push(i); code = code.replace(new RegExp(p.map((_, j) => test(i + j)).join('\\n'), 'g'), (_, a, b) => { hits++; return `{ const t = ${p.length > 1 ? `(${b}) ? (${a}) : 1` : a}; if (t !== q${at[k]}) { q${at[k]} = t; if (UB + cy >= PA[${k}]) seen(${k}, UB + cy, t); } }`; }); i += p.length;
+      at.push(i); code = code.replace(new RegExp(p.map((_, j) => test(i + j)).join('\\n'), 'g'), (...m) => { hits++; return `{ const t = ${sum(m.slice(1, 1 + p.length))}; if (${p.length > 1 ? `Math.abs(t - q${at[k]}) >= ${STEP}` : `t !== q${at[k]}`}) { q${at[k]} = t; if (UB + cy >= PA[${k}]) seen(${k}, UB + cy, t); } }`; }); i += p.length;
     });
     if (hits !== 2 * probes.length) throw new CompileError('the oscilloscope found no place in the design’s code');
     const n = probes.length, all = f => probes.map((_, k) => f(k)).join(', ');

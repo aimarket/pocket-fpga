@@ -7,7 +7,7 @@ import { activeLow, bitsOf } from './ports.js';
 import { serial, ws2812 } from './devices.js';
 import { BURST } from './scope.js';
 import { boardOf } from '../boards/index.js';
-import { legDir, PARTS } from '../parts/index.js';
+import { legDir, PARTS, stateOf } from '../parts/index.js';
 import { vgaPixels } from '../../Silinx/core/vga.js';
 import { textBytes, uartFrames } from '../../Silinx/core/uart.js';
 
@@ -48,12 +48,12 @@ export class Runner {
     this.lean = lean; this.sig = sig; this.warnings = [...this.nl.warnings, ...lean.warnings]; this.clock = g.clock; this.outs = Object.entries(g.outs).map(([id, o]) => ({ id, o: Object.entries(o).map(([k, bits]) => [k, partsOf(bits, lean.src)]), was: '' })); this.clashes = g.clashes;
 
     // what is listened to: { levels, pairs, pins, vga }, its keys as the screens know them
-    const out = n => (n && nets[n]?.driven ? nets[n].bits[0] : undefined);
+    const out = n => (n && nets[n]?.driven ? nets[n].bits.at(-1) : undefined);
     const watch = { levels: [], pairs: [], pins: [] }; this.lights = []; this.fixed = []; this.ears = []; this.screen = null; this.devs = {};
     const light = (key, b, low) => { const n = out(b); if (n === undefined) return; if (typeof n === 'string') this.fixed.push([key, +(n === '1') ^ low]); else { this.lights.push({ key, low }); watch.levels.push({ bit: n, on: 1 }); } };
     const both = (key, a, al, b, bl) => { const x = out(a), y = out(b); if (x === undefined || y === undefined) return; if (typeof x === 'string' || typeof y === 'string') return; this.dual.push(key); watch.pairs.push([{ bit: x, on: al ? 0 : 1 }, { bit: y, on: bl ? 0 : 1 }]); };
     const ear = (dev, leg, b) => { const n = out(b); if (n === undefined) return; if (typeof n === 'string') { dev.edge(leg, +(n === '1'), 0); return; } this.ears.push({ dev, leg }); watch.pins.push(n); };
-    const had = this.scopes || {}, probe = n => nets[n].bits.slice(0, 1); this.scopes = {}; this.probed = [];
+    const had = this.scopes || {}, probe = n => nets[n].bits; this.scopes = {}; this.probed = [];
     this.dual = [];
     const { leds, digits, colour, tx } = this.board, hz = this.hz, listen = (id, make, legs, keep = true) => { const dev = (keep && this.old?.[id]) || make(hz); this.devs[id] = dev; for (const [l, b] of Object.entries(legs)) ear(dev, l, b); };
     leds.forEach(o => light(o.key, pinBit[o.pin], o.low ? 1 : 0));
@@ -66,7 +66,7 @@ export class Runner {
         pair: (key, a, al, b, bl) => both(`${p.id}.${key}`, g[a], al, g[b], bl),
         listen: make => listen(p.id, make, g),
         video: (hs, vs, rgb) => { if (this.screen || typeof out(g[hs]) !== 'number' || typeof out(g[vs]) !== 'number') return; watch.vga = { hs: out(g[hs]), vs: out(g[vs]), rgb: rgb.flatMap(l => { const x = out(g[l[0]]) ?? '0'; return l.map(q => out(g[q]) ?? x).reverse(); }) }; this.screen = p.id; this.depth = rgb.map(l => l.length); },
-        probe: make => { const dev = this.scopes[p.id] = had[p.id] || make(hz); dev.set(p); Object.values(g).forEach((n, k) => { const b = n !== this.clock && n; dev.on(k, b || null); if (b) this.probed.push({ dev, k, net: probe(b) }); }); } });
+        probe: make => { const dev = this.scopes[p.id] = had[p.id] || make(hz); dev.set(p); Object.values(g).forEach((n, k) => { const b = n !== this.clock && n; dev.on(k, b || null, b && probe(b).length > 1); if (b) this.probed.push({ dev, k, net: probe(b) }); }); } });
     }
     if (pinBit[colour?.pin]) listen('ws', () => ws2812(1, hz), { DIN: pinBit[colour.pin] });
     if (pinBit[tx?.pin]) listen('tx', () => serial(bench.baud || 115200, hz), { TX: pinBit[tx.pin] }, this.baud === bench.baud);
@@ -94,11 +94,11 @@ export class Runner {
     const old = this.values[name] ?? 0n, nv = v ? old | 1n << BigInt(i) : old & ~(1n << BigInt(i)); if (nv === old && this.values[name] !== undefined) return;
     this.values[name] = nv; const x = p.kind === 'b' ? nv : Number(nv); this.inst.set(p.v, x); this.inputs.push([c, p.v, x]); const g = this.logs.get(p.v); if (g) { g.c.push(c); g.v.push(x); }
   }
-  setBit(n, v) { const w = this.where.get(this.nets[n]?.hand?.[0]); if (w) this.put(w[0].name, w[1], v); }
+  setBit(n, v) { for (const h of this.nets[n]?.hand || []) { const w = this.where.get(h); if (w) this.put(w[0].name, w[1], v); } }
   /** A part's control as its state says: on its legs, or in its circuit. */
   control(p) {
-    const s = this.state[p.id] || 0, g = this.legs[p.id], P = PARTS[p.type], port = P.ctl && this.lean.inputs.find(q => q.name === `ctl:${p.id}`); P.drive?.(p, s, { idle: !this.queue.length, set: (l, v) => { if (g[l]) this.setBit(g[l], v); } });
-    if (port) { const v = BigInt(P.ctl(p, s)); port.bits.forEach((_, i) => this.put(port.name, i, v >> BigInt(i) & 1n)); }
+    const P = PARTS[p.type], s = stateOf(P, this.state[p.id]), g = this.legs[p.id], port = P.ctl && this.lean.inputs.find(q => q.name === `ctl:${p.id}`); P.drive?.(p, s, { idle: !this.queue.length, set: (l, v) => { if (g[l]) this.setBit(g[l], v); } });
+    if (port) { const v = BigInt(P.ctl(p, s, this.hz)); port.bits.forEach((_, i) => this.put(port.name, i, v >> BigInt(i) & 1n)); }
   }
   /** What a finger does: id (a button or a switch of the board's, 's1', 'w0', or a part's), v its state (on, or a bit for each of its keys), or a knob's step. */
   set(id, _, v) {

@@ -26,6 +26,8 @@ export const sigOf = (p, leg) => portAt(pinOf(`${p.id}.${leg}`));
 export const labelOf = (p, leg) => PARTS[p.type].label?.(leg) ?? leg;
 export const legAt = key => { const i = key.indexOf('.'), p = B.parts.find(q => String(q.id) === key.slice(0, i)), l = key.slice(i + 1); return p && l in PARTS[p.type].legs ? { p, l, key } : null; };
 /** Can two parts' legs be joined: not when both drive. */
+/** A wire's name: its signal's, else the leg it comes from (':3.OUT', engine/graft.js) or the pin. */
+export const netName = n => { if (n[0] !== ':') return n; const x = legAt(n.slice(1)); return x ? `${title(x.p)} ${labelOf(x.p, x.l)}` : printed(n.slice(1)); };
 export const joins = (a, b) => a.key !== b.key && !(legDir(a.p.type, a.l) === 'in' && legDir(b.p.type, b.l) === 'in');
 /** A leg's own wire taken off: what drives keeps the legs that go to it. */
 export const unlink = x => { if (legDir(x.p.type, x.l) === 'in' && B.links[x.key]) delete B.links[x.key]; else cut(x.key); };

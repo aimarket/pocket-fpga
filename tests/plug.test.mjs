@@ -1,6 +1,6 @@
 // The parts, the boards and the languages: each says all that is asked of it; and nothing outside its file knows one by name.
 import test from 'node:test'; import assert from 'node:assert/strict'; import fs from 'node:fs'; import { execFileSync } from 'node:child_process';
-import { PARTS, legDir } from '../parts/index.js'; import { RP, pen } from '../parts/kit.js'; import { BOARDS, assign, board, boardOf } from '../boards/index.js'; import { LANGUAGES, known, langOf } from '../languages/index.js'; import { bench } from './lib.mjs';
+import { PARTS, legDir, stateOf } from '../parts/index.js'; import { RP, pen } from '../parts/kit.js'; import { BOARDS, assign, board, boardOf } from '../boards/index.js'; import { LANGUAGES, known, langOf } from '../languages/index.js'; import { bench } from './lib.mjs';
 import esbuild from 'esbuild';
 // (those of tests/extend read as if they were in their folders)
 const root = new URL('..', import.meta.url).pathname, beside = { name: 'beside', setup(b) { b.onResolve({ filter: /^\.\/(kit|gowin)\.js$/ }, a => ({ path: `${root}${a.path.includes('kit') ? 'parts' : 'boards'}${a.path.slice(1)}` })); } };
@@ -11,8 +11,9 @@ test('each part says what is asked of it, and draws itself', () => {
   for (const [id, k] of Object.entries(PARTS)) {
     assert.ok(k.name && (k.hidden || (k.group && k.icon)) && k.rows > 0 && Object.keys(k.legs).length, id); const p = { id: 7, type: id, row: 3, side: k.wide ? 'C' : 'L', ...k.fresh?.(0) };
     for (const [l, [side, row]] of Object.entries(k.legs)) { assert.ok(['L', 'R', ''].includes(side) && (k.hidden || (row < k.rows && (k.wide ? side : !side))), `${id}.${l}`); assert.match(legDir(id, l), /^(in|out|io|any)$/); if (legDir(id, l) === 'any') assert.ok(k.wire(p, l), `${id}.${l}: a probe has its colour`); }
-    for (const low of [false, true]) for (const st of [0, 1]) { const s = k.svg({ ...p, low }, pen(p, RP, k.rows), st); assert.equal(s.length, 2, id); assert.ok(!/undefined|NaN/.test(s.join('')), `${id}: ${/.{30}(undefined|NaN).{20}/.exec(s.join(''))?.[0]}`); }
-    const drives = Object.keys(k.legs).some(l => legDir(id, l) === 'in'); if (!k.chip) { assert.equal(!!k.press, drives, id); if (drives) assert.ok(k.drive || k.ctl, id); } if (Object.keys(k.legs).some(l => legDir(id, l) !== 'in')) assert.ok(k.watch || k.circuit, id);
+    for (const low of [false, true]) for (const st of [0, 1]) { const s = k.svg({ ...p, low }, pen(p, RP, k.rows), k.dial ? stateOf(k, st ? k.dial.map(d => d.max) : undefined) : st); assert.equal(s.length, 2, id); assert.ok(!/undefined|NaN/.test(s.join('')), `${id}: ${/.{30}(undefined|NaN).{20}/.exec(s.join(''))?.[0]}`); }
+    const drives = Object.keys(k.legs).some(l => legDir(id, l) === 'in'); if (!k.chip) { if (drives) assert.ok(k.press || k.dial || k.circuit, id); if (k.press || k.dial) assert.ok(k.drive || k.ctl, id); }
+    for (const d of k.dial || []) { assert.ok(d.name && d.step > 0 && d.min <= d.start && d.start <= d.max && (d.max - d.min) % d.step === 0, `${id}: ${d.name}`); for (const v of [d.min, d.start, d.max]) assert.ok(d.say(v) && k.ctl(p, stateOf(k, [v]), 27e6) !== undefined, `${id}: ${d.name} at ${v}`); } if (Object.keys(k.legs).some(l => legDir(id, l) !== 'in')) assert.ok(k.watch || k.circuit, id);
   }
 });
 test('each board says what is asked of it', () => {
