@@ -1,11 +1,11 @@
-// The ideas to start from: their files, their parts, and wires by the names in the code. Free to reuse with no conditions: samples/LICENSE (0BSD).
+// The example projects: their files, their parts, and wires by the names in the code. Free to reuse with no conditions: samples/LICENSE (0BSD).
 import blank from './samples/blank.v'; import knight from './samples/knight.v'; import count from './samples/count.v'; import keypad from './samples/keypad.v'; import pong from './samples/pong.v'; import shout from './samples/shout.v';
 import hello from './samples/hello.v'; import tune from './samples/tune.v'; import breathe from './samples/breathe.v'; import rainbow from './samples/rainbow.v'; import counter from './samples/counter.v'; import counterTb from './samples/counter_tb.v';
 import range from './samples/range.v'; import dimmer from './samples/dimmer.v'; import wave from './samples/wave.v'; import turn from './samples/turn.v'; import heat from './samples/heat.v'; import typed from './samples/typed.v';
 const COLORS = ['red', 'yellow', 'green', 'blue', 'white'], bus = (id, legs, name) => Object.fromEntries(legs.map((l, i) => [`${id}.${l}`, `${name}[${i}]`])), SEG = 'a,b,c,d,e,f,g'.split(','), DIG = ['D1', 'D2', 'D3', 'D4'];
 const buttons = row => [{ id: 11, type: 'button', row, side: 'R' }, { id: 12, type: 'switch', row, side: 'L' }], hold = { '11.Y': 'all', '12.Y': 'hold' };
 export const SAMPLES = {
-  blank: { name: 'New idea', hint: 'One LED blinks, the rest is yours', files: [['top.v', blank]], parts: [], wires: {} },
+  blank: { name: 'New project', hint: 'One LED blinks, the rest is yours', files: [['top.v', blank]], parts: [], wires: {} },
   knight: { name: 'Running light', hint: 'LEDs, a button and a switch', files: [['top.v', knight]], parts: [...Array.from({ length: 8 }, (_, i) => ({ id: i + 1, type: 'led', color: COLORS[i % 5], row: 2 + (i >> 1) * 3, side: i & 1 ? 'R' : 'L' })), ...buttons(15)], wires: { ...Object.fromEntries(Array.from({ length: 7 }, (_, i) => [`${i + 1}.A`, `ext[${i}]`])), ...hold } },
   count: { name: 'Counter', hint: 'A 7-segment display', files: [['top.v', count]], parts: [{ id: 1, type: 'seg7', row: 2, side: 'C' }, ...buttons(12)], wires: { ...bus(1, SEG, 'seg'), ...hold } },
   keypad: { name: 'Keypad', hint: 'Keys scanned, the last one shown', files: [['top.v', keypad]], parts: [{ id: 1, type: 'seg7', row: 2, side: 'C' }, { id: 2, type: 'keypad', row: 12, side: 'C' }], wires: { ...bus(1, SEG, 'seg'), ...bus(2, ['R1', 'R2', 'R3', 'R4'], 'row'), ...bus(2, ['C1', 'C2', 'C3', 'C4'], 'col') } },
@@ -23,14 +23,14 @@ export const SAMPLES = {
   typed: { name: 'Keyboard', hint: 'Its keys’ numbers on the display', files: [['top.v', typed]], parts: [{ id: 1, type: 'seg4', row: 2, side: 'C' }, { id: 2, type: 'keyboard', row: 12, side: 'C' }], wires: { ...bus(1, SEG, 'seg'), ...bus(1, DIG, 'dig'), '2.CLK': 'ps2_clk', '2.DATA': 'ps2_data' } },
   bench: { name: 'Test bench', hint: 'A counter checked by a simulation', files: [['counter.v', counter], ['counter_tb.v', counterTb]], parts: [], wires: {} },
 };
-/** The ideas a board can run: one may need a clock quick enough, or something the board has. */
+/** The examples a board can run, and the new project (blank): one may need a clock quick enough, or something the board has. */
 export const ideas = on => Object.entries(SAMPLES).filter(([, s]) => on.hz >= (s.least || 0) && (!s.needs || on[s.needs]));
-/** An idea's text for a board: written for one of 27 MHz, its buttons 1 when pressed and its LEDs lit at 0, the rest is said in it. */
+/** An example's text for a board: written for one of 27 MHz, its buttons 1 when pressed and its LEDs lit at 0, the rest is said in it. */
 export function ported(text, on) {
   let more = '', s = text.replace(/27_000_000/g, on.hz.toLocaleString('en').replace(/,/g, '_')).replace(/27 MHz/g, `${on.mhz} MHz`);
   if (on.leds.length && !on.leds.find(o => o.pin === on.lights[0]).low) s = s.replace(/output (wire|reg) +(\[5:0\]) led_n( = [^,\s]+)?(,?).*\n/, (_, kind, w, at = '', end) => { more += `  ${kind} ${w} led_n${at};\n  assign led = ~led_n;  // this board's LEDs light at 1\n\n`; return `output wire [5:0] led${end}  // on the board, 1 is lit\n`; });
   if (on.buttons[0]?.low) { const l = []; s = s.replace(/(input +wire +)(s[12])(,?)/g, (_, a, n, end) => { l.push(n); return `${a}${n}_n${end}`; }); if (l.length) more = `  wire ${l.map(n => `${n} = ~${n}_n`).join(', ')};  // this board's buttons are 0 when pressed\n\n${more}`; }
   return more ? s.replace(/^\);\n/m, `);\n${more}`) : s;
 }
-/** The parts and the wires of an idea on a board: not a monitor where the board has a socket for one, nor any where there is no header. */
+/** The parts and the wires of an example on a board: not a monitor where the board has a socket for one, nor any where there is no header. */
 export const benchOf = (s, on) => { const out = on.free.length ? s.parts.filter(p => !on.parts.some(q => q.type.startsWith(p.type))) : [], ids = out.map(p => String(p.id)); return { parts: structuredClone(out), wires: Object.fromEntries(Object.entries(s.wires).filter(([k]) => ids.includes(k.split('.')[0]))) }; };

@@ -57,6 +57,13 @@ Asked: all of Silinx's boards and parts that make sense on a phone, none too hea
   beside an FPGA (an RC filter, a comparator, an ADC, a DAC) are parts here.
 - Left out: chips that join two wires either way (a netlist has a direction), boards with a processor (another app), and what the bench would only draw.
 
+## The board, under the project's name (31 December 2026)
+Asked: a change of board was hidden in the menu; put it in the drop-down at the top left, and make plain there what is one's own and what is an example.
+- **Chosen: one sheet, in that order**: the board with its picture and Change, My projects (each says its board), Example projects. The board's name is also
+  under the project's in the top line. It left the menu: one place.
+- **The board is the open project's**, and what is started next is on it. A change moves the open project, said where one picks; as wires can go
+  with it (a board with fewer pins), Undo takes it back whole.
+
 ## Other decisions
 Name and look as the mockup; app id `io.pocketfpga.bench`; Android 10 or later; signed with a key made for it and kept
 outside git; AGPL-3.0 as Silinx.

@@ -216,7 +216,7 @@ export function moveSignal(n, pin) {
 /** The project on another board: its signals on that one's pins by their names, its wires after them. */
 export function toBoard(id) {
   const { hz } = board(), all = Object.entries(B.links), by = all.filter(([, v]) => !/^[#=]/.test(v)).map(([k, pin]) => [k, portAt(pin)]); if (id === FIRST) delete B.board; else B.board = id; B.pins = assign(B.ports, {}, boardOf(id), new Set(by.map(([, n]) => n).filter(n => n && n !== clock()))); B.links = Object.fromEntries(all.filter(([, v]) => /^[#=]/.test(v)));
-  // (a clock's rate said in the code, as the ideas to start from do, follows the board)
+  // (a clock's rate said in the code, as the examples do, follows the board)
   const said = `${hz}`.replace(/\B(?=(\d{3})+$)/g, '_'), now = `${boardOf(id).hz}`.replace(/\B(?=(\d{3})+$)/g, '_'); for (const f of B.files) f.text = f.text.replace(new RegExp(`(\\b(?:HZ|CLK_HZ|CLK_FREQ)\\s*=\\s*)(${said}|${hz})\\b`, 'g'), `$1${now}`).replace(`// ${hz / 1e6} MHz`, `// ${boardOf(id).mhz} MHz`);
   for (const [k, n] of by) if (n && (onBench(B.pins[n]) || probes(legsAll().find(x => x.key === k)))) B.links[k] = B.pins[n];
 }

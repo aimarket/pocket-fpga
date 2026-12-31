@@ -13,7 +13,7 @@ file and one line ([CONTRIBUTING.md](CONTRIBUTING.md)).
 
 It stands in `tests/extend/` and passes the tests there, to prove that the app can grow. It needs finishing, not inventing.
 
-- [ ] **VHDL**: written with its own keys, run, and built into a file. Missing: ideas to start from, and test benches tried.
+- [ ] **VHDL**: written with its own keys, run, and built into a file. Missing: example projects, and test benches tried.
 
 ## Done, in 2.0
 

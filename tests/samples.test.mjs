@@ -1,4 +1,4 @@
-// Every idea the app offers: checked clean, run on its bench, doing what it says.
+// Every example the app offers: checked clean, run on its bench, doing what it says.
 import test from 'node:test'; import assert from 'node:assert/strict'; import esbuild from 'esbuild';
 import { check } from '../engine/compile.js'; import { assign, boardOf } from '../boards/index.js'; import { bitsOf } from '../engine/ports.js'; import { sent } from '../parts/keyboard.js'; import { PARTS } from '../parts/index.js'; import { Runner } from '../engine/runner.js'; import { runTest } from '../engine/testbench.js'; import { yosys } from './lib.mjs';
 const { outputFiles: [o] } = await esbuild.build({ entryPoints: ['web/samples.js'], bundle: true, write: false, format: 'esm', loader: { '.v': 'text' } });

@@ -37,7 +37,9 @@ installs over the old one and keeps the projects.
 - **Waves**: every signal of the run; pinch down to one clock tick. Tap a selected bus's name to change its number format.
 - **Build**: Yosys, nextpnr and what is known of each chip's bits make the board's file. Load it from a computer, as the app says for each
   board: `openFPGALoader -b tangnano20k design.fs`.
-- **Boards** (Menu, Board): each with its own LEDs, buttons, switches, displays, VGA and keyboard sockets, and its headers' pins.
+- **Projects and boards**: tap the project's name, top left. There are the board it is on, to change it, your projects, and example projects to start
+  from. Undo, on the bench, takes a change of board back.
+- **The boards**: each with its own LEDs, buttons, switches, displays, VGA and keyboard sockets, and its headers' pins.
 
 ## The boards
 
@@ -96,7 +98,7 @@ A part, a board or a language is one file to add: [CONTRIBUTING.md](CONTRIBUTING
 ## Licence
 
 Copyright 2026 aimarket. Free software under the [GNU Affero General Public License, version 3 only](LICENSE), with no warranty. What you design with it is yours,
-and the ideas it gives you to start from are free to reuse with no conditions, not even credit ([0BSD](web/samples/LICENSE)).
+and its example projects are free to reuse with no conditions, not even credit ([0BSD](web/samples/LICENSE)).
 
 It stands on [Silinx](https://github.com/pmnmalo/Silinx) by Pedro Maló (the simulation, the checks, the chips' models, the boards and
 their drawings), [Yosys](https://github.com/YosysHQ/yosys), [nextpnr](https://github.com/YosysHQ/nextpnr), [Project Apicula](https://github.com/YosysHQ/apicula),

@@ -10,14 +10,14 @@ KNOB = '''module top(input clk, input rot_a, input rot_b, output reg [7:0] led =
   reg [1:0] p = 3; always @(posedge clk) begin p <= {rot_a, rot_b}; if (p == 3 && {rot_a, rot_b} == 1) led <= led + 1; if (p == 3 && {rot_a, rot_b} == 2) led <= led - 1; end
 endmodule'''
 def pick(a, name, id):
-    a.tap('[data-act=menu]'); a.ms(400); a.tap('[data-act=boards]'); a.ms(400); a.g.locator('.find').fill(name); a.ms(150); seen = a.ev("[...document.querySelectorAll('.boards button')].filter(b => b.offsetParent).map(b => b.dataset.v)"); assert id in seen and len(seen) < 6, seen
+    a.tap('#proj'); a.ms(400); a.tap('[data-act=boards]'); a.ms(400); a.g.locator('.find').fill(name); a.ms(150); seen = a.ev("[...document.querySelectorAll('.boards button')].filter(b => b.offsetParent).map(b => b.dataset.v)"); assert id in seen and len(seen) < 6, seen
     a.shot(f'pick-{id}'); a.tap(f'[data-act=board][data-v="{id}"]'); a.wait(f"fpga.B.board === '{id}'"); a.ms(300)
 def code(a, name, t): a.g.locator('#pickfile').set_input_files({'name': f'{name}.v', 'mimeType': 'text/plain', 'buffer': t.encode()}); a.wait(f"fpga.B.name === '{name}' && fpga.B.top === 'top'"); d = a.ev("fpga.B.diags.map(d => d.severity + d.line + d.message)"); assert d == [], d; a.tap('[data-t=bench]'); a.ms(300)
 own = lambda a, key: a.ev("k => fpga.pinAt(k)", key)
 with app() as a:
     a.ready(); assert a.ev("Object.keys(document.querySelectorAll('.boards button')).length") == 0
     # the picker holds them all, each with its picture
-    a.tap('[data-act=menu]'); a.ms(400); a.tap('[data-act=boards]'); a.ms(500); assert a.ev("document.querySelectorAll('.boards button').length") == 47; a.shot('boards'); a.ev("goBack()"); a.ms(300)
+    a.tap('#proj'); a.ms(400); a.tap('[data-act=boards]'); a.ms(500); assert a.ev("document.querySelectorAll('.boards button').length") == 47; a.shot('boards'); a.ev("goBack()"); a.ms(300)
     # a game on the Basys 3's own socket: the monitor opens by itself, closes, opens from the deck
     pick(a, 'basys', 'basys3'); a.sample('pong'); assert a.ev("fpga.B.parts.length") == 2, a.ev("fpga.B.parts.map(p => p.type)"); a.run(); a.wait("!document.querySelector('#monitor').hidden", 20000); a.ms(700); a.shot('pong')
     lit = a.ev("() => { const c = document.querySelector('#mon'), d = c.getContext('2d').getImageData(0, 0, 640, 480).data; let n = 0; for (let i = 0; i < d.length; i += 4) if (d[i] > 200 && d[i + 1] > 200) n++; return n; }"); assert lit > 800, lit

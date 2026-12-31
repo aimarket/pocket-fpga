@@ -1,4 +1,4 @@
-// The boards: all there, their pins and their places right, the ideas to start from working on each, and what they have of their own.
+// The boards: all there, their pins and their places right, the example projects working on each, and what they have of their own.
 import test from 'node:test'; import assert from 'node:assert/strict'; import fs from 'node:fs'; import esbuild from 'esbuild';
 import { BOARDS, FIRST, assign, boardOf } from '../boards/index.js'; import { FAMILIES } from '../boards/families.js'; import { PARTS } from '../parts/index.js'; import { check } from '../engine/compile.js'; import { Runner } from '../engine/runner.js'; import { bitsOf } from '../engine/ports.js'; import { bench, yosys } from './lib.mjs';
 const { outputFiles: [o] } = await esbuild.build({ entryPoints: ['web/samples.js'], bundle: true, write: false, format: 'esm', loader: { '.v': 'text' } }), { SAMPLES, benchOf, ideas, ported } = await import(`data:text/javascript;base64,${Buffer.from(o.text).toString('base64')}`);
@@ -29,10 +29,10 @@ const on = async (k, id) => { const b = boardOf(id), s = SAMPLES[k], files = s.f
   for (const [w, pin] of Object.entries(links)) assert.ok(b.free.includes(pin), `${k} on ${id}: ${w} on ${pin}`);
   const r = await Runner.start({ files, top: c.top, ports: c.ports }, { board: id, pins, parts, links, baud: 115200, state: {} }, yosys); assert.deepEqual(r.warnings, [], `${k} on ${id}`);
   return Object.assign(r, { for: ms => { let f; const d = {}, l = {}; for (let t = 0; t < ms; t += 10) { r.rate = 1e9; f = r.tick(10, 1e9); for (const [q, v] of Object.entries(f.d)) d[q] = q === 'tx' ? (d.tx || '') + v : v; for (const [q, v] of Object.entries(f.l)) if (v > 0) l[q] = Math.max(l[q] || 0, v); if (f.vga) d.vga = f.vga; } return { ...f, d, lit: l }; } }); };
-test('the first idea blinks on every board', async () => {
+test('a new project blinks on every board', async () => {
   for (const b of all) { const r = await on('blank', b.id), half = 2 ** 24 / b.hz * 1000, lamp = b.lights[0] && b.leds.find(o => o.pin === b.lights[0]).key; if (!lamp) continue; const a = r.for(half * 0.9).lit, c = r.for(half * 0.6).lit; assert.ok(!a[lamp] && c[lamp] === 1 && Object.keys(c).length === 1, `${b.id} ${JSON.stringify([a, c])}`); }
 });
-test('all ideas on boards of every kind', async () => {
+test('all examples on boards of every kind', async () => {
   for (const id of ['basys3', 'icebreaker', 'de10-nano', 'cora-z7', 'tangnano9k', 'cmod-s6']) {
     const b = boardOf(id), l = ideas(b).map(([k]) => k); assert.equal(l.includes('pong'), b.hz >= 20e6); assert.equal(l.includes('rainbow'), false);
     const k = await on('knight', id); assert.ok(Object.keys(k.for(900).lit).length >= Math.min(4, b.lights.length), id); if (b.buttons.length) { const at = k.for(10); k.set('s1', 0, 1); k.for(300); k.set('s1', 0, 0); assert.ok(at); }

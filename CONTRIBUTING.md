@@ -32,7 +32,7 @@ the engine and the screens name none of them (`tests/plug.test.mjs` fails if one
 - **Another family of chips**: a record in `boards/families.js`, its place and route in `engine/tools.js` (Silinx has the wrappers, `nextpnr-*-io.js`) and its
   npm package in `boards/packs.mjs`. This one is real work, not a copy. With `no` in place of those, its boards only run on the bench.
 - **A language**: `languages/<name>.js`, copied from `verilog.js`. It has to be one Silinx's front end reads: Verilog, SystemVerilog, VHDL.
-- **An idea to start from**: its code in `web/samples/`, its bench in `web/samples.js`. Only code of your own: these are free to reuse with no conditions (0BSD).
+- **An example project**: its code in `web/samples/`, its bench in `web/samples.js`. Only code of your own: these are free to reuse with no conditions (0BSD).
 
 `tests/extend/` holds one of each (a joystick, a board, VHDL), not in the app: `tests/extend.mjs` makes a copy of the app with them.
 Names a project keeps (`led`, `tangnano20k`) are never changed: saved projects are read by them.
@@ -50,7 +50,7 @@ frame is what most places show as the thumbnail, so it is made as one (`.hero` i
     node --test tests/*.test.mjs                                  # the engine, the parts, the chips, the boards and every sample, with the real Yosys
     node tests/examples.mjs                                       # Silinx's own Verilog examples
     python3 -m http.server --bind 127.0.0.1 8791 -d dist/web &    # the app by touch, in a phone-sized Chromium (Playwright)
-    for t in bench parts code waves files looks scope tree chips boards sensors slow; do python3 tests/ui/t_$t.py; done
+    for t in projects bench parts code waves files looks scope tree chips boards sensors slow; do python3 tests/ui/t_$t.py; done
 
     node tests/extend.mjs /tmp/x && python3 -m http.server --bind 127.0.0.1 8794 -d /tmp/x/app/dist/web &      # with one more of each
     URL=http://127.0.0.1:8794/index.html python3 tests/ui/t_extend.py

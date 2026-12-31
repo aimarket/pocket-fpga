@@ -81,7 +81,7 @@ function hush() { tone?.o.stop(); tone = null; }
 function pill() { const p = $('#pill'), n = errors().length, w = (B().diags || []).length - n, s = R.f?.speed ?? 1; p.className = n ? 'bad' : w && !R.on ? 'warn' : ''; p.textContent = R.starting ? (warm ? 'Starting' : 'Warming up') : n ? `${n} problem${n > 1 ? 's' : ''}` : R.on ? (s > 0.95 ? 'Running live' : `Running at ${Math.max(1, Math.round(s * 100))}%`) : w ? `${w} warning${w > 1 ? 's' : ''}` : warm ? 'No problems' : 'Warming up'; }
 const onTest = () => S.tab === 'code' && !R.on && (B().benches || []).find(b => b.file === code.file().name);
 function chrome() {
-  if (!B()) return; $('#pname').textContent = B().name; pill(); const r = $('#run'); r.classList.toggle('stop', R.on); r.classList.toggle('busy', R.starting); r.lastElementChild.textContent = R.on ? 'Stop' : onTest() ? 'Test' : 'Run';
+  if (!B()) return; $('#pname').textContent = B().name; $('#pboard').textContent = board().name; pill(); const r = $('#run'); r.classList.toggle('stop', R.on); r.classList.toggle('busy', R.starting); r.lastElementChild.textContent = R.on ? 'Stop' : onTest() ? 'Test' : 'Run';
   for (const b of $$('nav [data-t]')) b.classList.toggle('on', b.dataset.t === S.tab); for (const b of $$('#seg button')) b.classList.toggle('on', b.dataset.v === S.view); $('#undo').disabled = !(S.tab === 'code' ? code.canUndo() : undo.length);
 }
 app.chrome = chrome; app.place = () => { bench.deck(); bench.place(); }; app.problem = code.problem; app.run = () => { if (R.on) stop(); else { const t = onTest(); if (t) test(t.name); else start(); } };
@@ -91,9 +91,11 @@ app.tab = t => { code.away(); tree.close(); const was = S.tab; S.tab = t; for (c
 app.view = v => { S.view = v; $('#pinlist').hidden = v !== 'pins'; $('#cv').style.visibility = v === 'pins' ? 'hidden' : ''; $('#low').hidden = $('#fit').hidden = v === 'pins'; if (v === 'pins') bench.pinlist(); chrome(); };
 
 // ---- undo, on the bench
-let undo = []; const keepOf = b => JSON.stringify({ pins: b.pins, parts: b.parts, links: b.links });
+let undo = []; const keepOf = b => JSON.stringify({ board: boardOf(b.board).id, pins: b.pins, parts: b.parts, links: b.links });
 app.remember = () => { undo.push(keepOf(B())); if (undo.length > 100) undo.shift(); chrome(); };
-function back() { if (S.tab === 'code') { code.undo(); return; } const u = undo.pop(); if (!u) { app.toast('Nothing to undo'); return; } const x = JSON.parse(u); for (const k of Object.keys(x.pins)) if (!st.allBits().some(q => q.b === k)) delete x.pins[k]; for (const { b } of st.allBits()) if (!x.pins[b] && B().pins[b]) x.pins[b] = B().pins[b]; Object.assign(B(), x); bench.unselect(); touch(); bench.draw(); buzz(8); app.rewire(); chrome(); }
+function back() { if (S.tab === 'code') { code.undo(); return; } const u = undo.pop(); if (!u) { app.toast('Nothing to undo'); return; } const { board: on, ...x } = JSON.parse(u), moved = on !== board().id; if (moved) bench.toBoard(on); for (const k of Object.keys(x.pins)) if (!st.allBits().some(q => q.b === k)) delete x.pins[k]; for (const { b } of st.allBits()) if (!x.pins[b] && B().pins[b]) x.pins[b] = B().pins[b]; Object.assign(B(), x); buzz(8); if (moved) { remount(); app.toast(`Back on the ${board().name}`); return; } bench.unselect(); touch(); bench.draw(); app.rewire(); chrome(); }
+/** The open project shown anew, on another board: what can be undone stays. */
+function remount() { const u = undo; openP(B()); undo = u; chrome(); }
 
 // ---- the projects
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6), free = n => { const l = st.list().map(b => b.name); if (!l.includes(n)) return n; for (let i = 2; ; i++) if (!l.includes(`${n} ${i}`)) return `${n} ${i}`; };
@@ -107,10 +109,15 @@ function clean(x) {
     state: Object.fromEntries(parts.filter(p => PARTS[p.type].dial && Array.isArray(x.state?.[p.id])).map(p => [p.id, PARTS[p.type].dial.map((d, i) => { const v = x.state[p.id][i]; return Number.isFinite(v) ? Math.min(d.max, Math.max(d.min, v)) : d.start; })])) };
 }
 function openP(b) {
-  if (R.on) stop(); if (B()) st.flush(); rest(b); st.setB(b); S.cur = b.id; undo = []; Object.assign(R, { on: false, f: null, info: null, s: {}, vga: null, test: null, last: {}, tx: '' }); closePanels(); tree.close(); app.engine('drop').catch(() => {}); bench.unselect(); bench.mount(); bench.home(); waves.fresh('run'); code.open(0); bench.draw(); app.view(S.view); make.opened(); if (S.tab === 'build') make.draw(); st.flush(); chrome(); return check();
+  if (R.on) stop(); if (B()) st.flush(); rest(b); st.setB(b); S.cur = b.id; S.board = board().id; undo = []; Object.assign(R, { on: false, f: null, info: null, s: {}, vga: null, test: null, last: {}, tx: '' }); closePanels(); tree.close(); app.engine('drop').catch(() => {}); bench.unselect(); bench.mount(); bench.home(); waves.fresh('run'); code.open(0); bench.draw(); app.view(S.view); make.opened(); if (S.tab === 'build') make.draw(); st.flush(); chrome(); return check();
 }
 const ago = t => { const m = (Date.now() - t) / 60000; return m < 2 ? 'just now' : m < 60 ? `${Math.round(m)} min ago` : m < 1440 ? `${Math.round(m / 60)} h ago` : `${Math.round(m / 1440)} days ago`; };
-function projects() { st.flush(); app.sheet(`<h2>Your ideas</h2>${st.list().map(b => `<div class="li"><button class="grow" data-act="open" data-v="${b.id}"><b>${esc(b.name)}</b><small>${b.id === B().id ? 'open now' : ago(b.at)}, ${b.parts.length ? `${b.parts.length} part${b.parts.length > 1 ? 's' : ''}` : 'no parts'}</small></button><button class="use" data-act="more" data-v="${b.id}" aria-label="More for ${esc(b.name)}">More</button></div>`).join('')}<h3>Start something on the ${boardOf(S.board).name}</h3><div class="two2">${ideas(boardOf(S.board)).map(([k, s]) => `<button data-act="new" data-v="${k}"><b>${s.name}</b><small>${s.hint}</small></button>`).join('')}</div><button class="big soft" data-act="import">Open a file</button>`); }
+function projects() {
+  st.flush(); const on = board();
+  app.sheet(`<button class="bd" data-act="boards"><img src="${on.id}.svg" alt=""><span><small>Board</small><b>${esc(on.name)}</b><small>${about(on)}</small></span><em>Change</em></button>
+   <h2>My projects</h2>${st.list().map(b => `<div class="li"><button class="grow" data-act="open" data-v="${b.id}"><b>${esc(b.name)}</b><small>${esc(boardOf(b.board).name)}, ${b.id === B().id ? 'open now' : ago(b.at)}</small></button><button class="use" data-act="more" data-v="${b.id}" aria-label="More for ${esc(b.name)}">More</button></div>`).join('')}<div class="btns"><button data-act="new" data-v="blank">New project</button><button data-act="import">Open a file</button></div>
+   <h2>Example projects</h2><p>Ready to run on the ${esc(on.name)}. Tap one: your own copy opens, to change as you like.</p><div class="two2">${ideas(on).filter(([k]) => k !== 'blank').map(([k, s]) => `<button data-act="new" data-v="${k}"><b>${s.name}</b><small>${s.hint}</small></button>`).join('')}</div>`);
+}
 const bye = id => { st.erase(id); make.forget(id); };
 function more(id) { const b = st.read(id); app.sheet(`<h2>${esc(b.name)}</h2>${[['rename', 'Rename'], ['dup', 'Make a copy'], ['shareproj', 'Share the project'], ['del', 'Delete']].map(([a, n]) => `<button class="li ${a === 'del' ? 'red' : ''}" data-act="${a}" data-v="${id}"><span><b>${n}</b></span></button>`).join('')}`); }
 let answer = null; app.ask = ask; function ask(head, value, button, then, note = '') { app.sheet(`<h2>${esc(head)}</h2>${note ? `<p>${esc(note)}</p>` : ''}<form id="askf"><input id="askq" value="${esc(value)}" aria-label="${esc(head)}" autocapitalize="off" autocomplete="off" spellcheck="false"><button class="big">${button}</button></form>`); answer = then; const q = $('#askq'); q.focus(); q.select(); }
@@ -146,16 +153,17 @@ const partsSheet = () => {
 };
 
 // ---- the boards
+const about = b => `${esc(b.maker)}, ${b.mhz} MHz${b.no ? '. Bench only' : ''}`;
 const boards = () => {
-  app.sheet(`<h2>Board</h2><p>The code stays. Its signals get the new board's pins by their names.</p><input class="find" type="search" placeholder="Search, for example Basys" aria-label="Search the boards" autocomplete="off" autocapitalize="off" spellcheck="false">
-   <div class="boards">${Object.values(BOARDS).map(b => `<button data-act="board" data-v="${b.id}" class="${b.id === board().id ? 'on' : ''}" data-say="${esc(`${b.name} ${b.maker} ${b.chip.device} ${b.family.id}`.toLowerCase())}"><span class="pic"><img loading="lazy" src="${b.id}.svg" alt=""></span><b>${esc(b.name)}</b><small>${esc(b.maker)}, ${b.mhz} MHz${b.no ? '. Bench only' : ''}</small></button>`).join('')}</div>`); search();
+  app.sheet(`<h2>Change the board</h2><p>${esc(B().name)} moves to the one you pick: its code stays, its signals get that board’s pins by their names. Undo, on the bench, takes it back.</p><input class="find" type="search" placeholder="Search, for example Basys" aria-label="Search the boards" autocomplete="off" autocapitalize="off" spellcheck="false">
+   <div class="boards">${Object.values(BOARDS).map(b => `<button data-act="board" data-v="${b.id}" class="${b.id === board().id ? 'on' : ''}" data-say="${esc(`${b.name} ${b.maker} ${b.chip.device} ${b.family.id}`.toLowerCase())}"><span class="pic"><img loading="lazy" src="${b.id}.svg" alt=""></span><b>${esc(b.name)}</b><small>${about(b)}</small></button>`).join('')}</div>`); search();
 };
 function search() { const find = $('.find'); find.oninput = () => { const w = find.value.toLowerCase().split(/\s+/).filter(Boolean); for (const b of $$('[data-say]')) b.hidden = !w.every(x => b.dataset.say.includes(x)); for (const s of $$('.kind, details')) if (s.querySelector('[data-say]')) { s.hidden = !s.querySelector('[data-say]:not([hidden])'); if (s.matches('details')) s.open = w.length > 0; } }; }
 
 // ---- the menu
 const set = (a, n, v, now) => `<div class="li"><span><b>${n}</b></span><div class="chips tight">${v.map(([k, t]) => `<button class="chip ${k === now ? 'on' : ''}" data-act="${a}" data-v="${k}">${t}</button>`).join('')}</div></div>`;
 const menu = () => app.sheet(`<h2>Menu</h2>${board().tx && board().rx ? `<button class="li" data-act="serial"><span><b>Serial terminal</b><small>Pins ${board().tx.pin} and ${board().rx.pin}</small></span></button>` : ''}<button class="li" data-act="shareproj" data-v="${B().id}"><span><b>Share this project</b><small>Opens again in this app</small></span></button><button class="li" data-act="sharev"><span><b>Share the ${code.lang().name}</b><small>${esc(code.file().name)}</small></span></button><button class="li" data-act="sharecst"><span><b>Share the pin list</b><small>The .${board().family.pinsExt} file for ${board().family.pinsFor}</small></span></button>
-  <button class="li" data-act="boards"><span><b>Board</b><small>${board().name}, ${board().mhz} MHz</small></span><em class="use">Change</em></button>${set('sound', 'Sound', [['1', 'On'], ['', 'Off']], S.sound ? '1' : '')}${set('theme', 'Colours', [['', 'Phone’s'], ['light', 'Light'], ['dark', 'Dark']], S.theme || '')}${set('kbd', 'Keys', [['own', code.lang().name], ['sys', 'Phone’s']], S.keys)}
+  ${set('sound', 'Sound', [['1', 'On'], ['', 'Off']], S.sound ? '1' : '')}${set('theme', 'Colours', [['', 'Phone’s'], ['light', 'Light'], ['dark', 'Dark']], S.theme || '')}${set('kbd', 'Keys', [['own', code.lang().name], ['sys', 'Phone’s']], S.keys)}
   <button class="li" data-act="about"><span><b>About and licences</b><small>Version ${VERSION}, built ${BUILT}</small></span></button>`);
 const theme = () => { if (S.theme) document.documentElement.dataset.theme = S.theme; else delete document.documentElement.dataset.theme; phone?.bars(S.theme ? S.theme === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches); waves.repaint(); };
 
@@ -169,7 +177,7 @@ const ACT = {
   color: d => { app.remember(); sel().color = d.v; redraw(); }, low: d => { app.remember(); sel().low = !!+d.v; redraw(); }, bus: () => bench.wireBus(sel()), wiresel: () => { const p = sel(), l = legs(p)[0]; bench.legSheet({ p, l, key: `${p.id}.${l}` }); },
   delpart: () => { const p = sel(); app.remember(); for (const l of legs(p)) st.cut(`${p.id}.${l}`); B().parts = B().parts.filter(q => q !== p); delete B().state[p.id]; app.toast(`${st.title(p)} removed`); bench.unselect(); redraw(); },
   seecode: () => code.seeIn(legs(sel()).map(l => st.sigOf(sel(), l)).find(Boolean).replace(/\[.*/, '')), fix: code.fix,
-  scopen: () => { const p = sel(); bench.unselect(); bench.draw(); openPanel(p); }, ...acts, ...tree.acts, boards, board: d => { closeSheet(); if (d.v === board().id) return; bench.toBoard(S.board = d.v); openP(B()); app.toast(`On the ${board().name} now, its pins chosen anew`); },
+  scopen: () => { const p = sel(); bench.unselect(); bench.draw(); openPanel(p); }, ...acts, ...tree.acts, boards, board: d => { closeSheet(); if (d.v === board().id) return; app.remember(); bench.toBoard(d.v); remount(); app.toast(`${B().name} is on the ${board().name} now`); },
   build: () => make.start(serve), stopbuild: make.stop, sharefs: () => send(make.name(), make.file(), typeof make.file() === 'string' ? undefined : 'application/octet-stream'), savefs: () => { phone.save(make.name(), ...forPhone(make.file())); },
   wprev: () => waves.jump(-1), wnext: () => waves.jump(1), win: () => waves.zoom(0.4), wout: () => waves.zoom(2.5), wall: waves.all, wtick: waves.tick, wlive: waves.followLive, signals: waves.signals, signal: d => waves.toggle(d.v), testwaves: () => { closeSheet(); app.tab('waves'); },
   totop: d => { closeSheet(); B().prefer = d.v; touch(); check().then(() => app.toast(`${B().top} is on the board`)); },

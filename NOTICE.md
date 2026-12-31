@@ -14,8 +14,8 @@ It is built from other people's work, whose terms are in THIRD-PARTY-NOTICES.md:
   (ECP5, MachXO2 and MachXO3), **Project Oxide** (Nexus) and **Project X-Ray** (Xilinx's 7 series), by their authors: ISC.
 - The fonts **Barlow** and **Inconsolata**: SIL Open Font License 1.1.
 
-What you design with the app is yours: none of these licences covers your own code, nor the file made of it. The ideas the app gives you to
-start from, their code (`web/samples/`) and their benches (`web/samples.js`), are yours to reuse with no conditions, not even credit: they are
+What you design with the app is yours: none of these licences covers your own code, nor the file made of it. The app's example
+projects, their code (`web/samples/`) and their benches (`web/samples.js`), are yours to reuse with no conditions, not even credit: they are
 under the BSD Zero Clause License (0BSD, `web/samples/LICENSE`).
 
 The names of the boards and of the chips are their makers', used to say which ones the app knows; none of them has anything to do with this app.
