@@ -38,40 +38,14 @@ export async function netlist(files, top, run) {
   return netlistOf(design, { run });
 }
 
-const bin = (v, n) => v.toString(2).padStart(n, '0');
-/** A keypad's contacts put in the netlist (its lines answer within the cycle, however fast the design scans): ins and outs, the
- *  bits of its lines the design reads and drives; keys: ins.length x outs.length bits of a new input `name`. */
-export function addKeypad(json, top, name, ins, outs, pullUp) {
-  const mod = json.modules[top];
-  let next = 1 + maxBit(mod);
-  const fresh = n => Array.from({ length: n }, () => next++);
-  const cell = (id, type, params, con) => { mod.cells[`${name}_${id}`] = { hide_name: 1, type, parameters: Object.fromEntries(Object.entries(params).map(([k, v]) => [k, bin(v, 32)])), attributes: {}, port_directions: Object.fromEntries(Object.keys(con).map(k => [k, k === 'Y' ? 'output' : 'input'])), connections: con }; };
-  const keys = fresh(ins.length * outs.length), n = outs.length;
-  mod.ports[name] = { direction: 'input', bits: keys };
-  let lines = outs;
-  if (pullUp) { lines = fresh(n); cell('n', '$not', { A_SIGNED: 0, A_WIDTH: n, Y_WIDTH: n }, { A: outs, Y: lines }); }
-  ins.forEach((bit, i) => {
-    const a = fresh(n), o = pullUp ? fresh(1) : [bit];
-    cell(`a${i}`, '$and', { A_SIGNED: 0, B_SIGNED: 0, A_WIDTH: n, B_WIDTH: n, Y_WIDTH: n }, { A: lines, B: keys.slice(i * n, i * n + n), Y: a });
-    cell(`o${i}`, '$reduce_or', { A_SIGNED: 0, A_WIDTH: n, Y_WIDTH: 1 }, { A: a, Y: o });
-    if (pullUp) cell(`v${i}`, '$logic_not', { A_SIGNED: 0, A_WIDTH: 1, Y_WIDTH: 1 }, { A: o, Y: [bit] });
-  });
-  // (the lines it drives are inputs of the outside no more: what is left of their ports, inputs of their own)
-  const driven = new Set(ins);
-  for (const [p, port] of Object.entries(mod.ports)) if (port.direction === 'input' && port.bits.some(b => driven.has(b))) {
-    delete mod.ports[p]; const left = port.bits.filter(b => !driven.has(b)); if (left.length) mod.ports[`${p}_rest`] = { direction: 'input', bits: left };
-  }
-}
-function maxBit(mod) { let m = 2; const see = b => { if (typeof b === 'number' && b > m) m = b; }; Object.values(mod.ports).forEach(p => p.bits.forEach(see)); Object.values(mod.cells).forEach(c => Object.values(c.connections).forEach(l => l.forEach(see))); Object.values(mod.netnames).forEach(n => n.bits.forEach(see)); return m; }
-
 /** The netlist compiled: { model }, its code's state saved and loaded whole (inst.snap(), inst.load()); with `watch`, the parts'
  *  levels, pairs, pins and screen (compileNetlist's), and `tracks` ([variable index…]) recorded: every change of each, up to
- *  a budget between two takes; `probes` ([[net bit] or an open wire's [its level, driven]…]): an oscilloscope's, inst.probes(). */
-export function build(json, top, { watch = null, tracks = [], probes = [] } = {}) {
+ *  a budget between two takes; `probes` ([[net bit]…]): an oscilloscope's, inst.probes(). */
+export function build(json, top, { clock = null, watch = null, tracks = [], probes = [] } = {}) {
   const ears = watch?.pins || [], pins = [...ears, ...probes.flat()], rec = tracks.length > 0;
   const input = Object.values(json.modules[top].ports).find(p => p.direction === 'input' && p.bits.length)?.bits[0];
   const w = watch || rec || probes.length ? { ...watch, pins: rec && input != null ? [...pins, input] : pins } : null;
-  const model = compileNetlist(json, { top, watch: w });
+  const model = compileNetlist(json, { top, clock, watch: w });
   let code = model.code;
   if (probes.length) {
     // (each change: in the burst while it lasts, and among the first three of its slice; none is looked at before cycle PA)
@@ -101,7 +75,7 @@ export function build(json, top, { watch = null, tracks = [], probes = [] } = {}
   const names = /function vals\(\) \{ return \[([^\]]*)\]/.exec(code)[1], more = [...code.matchAll(/^let (P\d+)\b/gm)].map(m => m[1]), all = [names, ...more].filter(Boolean).join(', ');
   const ub = /^let UB = 0;/m.test(code);
   code = code.replace(/^return \{ /m, () => `function snap() { return [${all}]; }\nfunction load(a, cycle) { [${all}] = a; ${ub ? 'UB = cycle;' : ''} }\nreturn { snap, load, `);
-  return Object.assign(model, { source: { json, top }, make: new Function('H', code), code, tracks });
+  return Object.assign(model, { source: { json, top, clock }, make: new Function('H', code), code, tracks });
 }
 
 /** A running instance: run(n) in pieces V8 optimizes well, and what the engine gives. */

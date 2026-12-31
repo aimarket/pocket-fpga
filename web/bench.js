@@ -1,5 +1,5 @@
 // The bench: the board over an upright breadboard, moved and zoomed by the compositor (a CSS transform of a still picture), wired by finger.
-import { $, $$, B, R, S, agree, allBits, app, bitDir, board, buzz, clock, esc, freeBits, legsAll, lower, onBench, portAt, printed, sigOf, title, touch } from './state.js';
+import { $, $$, B, R, S, agree, allBits, app, bitDir, board, buzz, clock, cut, endOf, esc, freeBits, joins, labelOf, legAt, legsAll, lower, onBench, pinOf, portAt, printed, sigOf, title, touch } from './state.js';
 import { FIRST, assign, boardOf } from '../boards/index.js';
 import { PARTS, legDir } from '../parts/index.js';
 import { COL, RP, glow } from '../parts/kit.js';
@@ -8,7 +8,7 @@ import { box, collect, partSvg } from './parts.js';
 import { openPanel, paintPanels, panelOpen } from './panels.js';
 
 // ---- geometry (390 units wide): the board across the top, the breadboard under it
-const BX = 10, BY = 66, ROWS = 44; let on = null, BS = 1, BH = 0, GY = 0, H = 0, XY = {}, KEYS = {};   // (the board there, its scale and its height, where its pins and its buttons are)
+const BX = 10, BY = 66, ROWS = 63; let on = null, BS = 1, BH = 0, GY = 0, H = 0, XY = {}, KEYS = {};   // (the board there, its scale and its height, where its pins and its buttons are)
 const onto = ([x, y]) => [BX + x * BS, BY + y * BS];
 const COLX = { L: 83, R: 307 }, rowY = r => GY + 30 + (r - 1) * RP, WIRE = ['#e8342b', '#f08a1d', '#f2cf1f', '#2fae57', '#2b86e8', '#9254d8', '#6d747b', '#e2569b'];
 /** The open project's board put on the bench. */
@@ -21,8 +21,12 @@ const probes = x => legDir(x.p.type, x.l) === 'any', takes = (x, id) => (probes(
 const fits = (t, row, side, skip) => { const a = PARTS[t]; return row >= 1 && row + a.rows - 1 <= ROWS && !B.parts.some(q => q.id !== skip && (a.wide || PARTS[q.type].wide || q.side === side) && row < q.row + PARTS[q.type].rows && q.row < row + a.rows); };
 const roundPath = pts => { let d = `M${pts[0]}`; for (let i = 1; i < pts.length - 1; i++) { const [a, b, c] = [pts[i - 1], pts[i], pts[i + 1]], L = (p, q) => Math.hypot(p[0] - q[0], p[1] - q[1]) || 1, r = Math.min(9, L(a, b) / 2, L(b, c) / 2), m = p => [b[0] + (p[0] - b[0]) * r / L(b, p), b[1] + (p[1] - b[1]) * r / L(b, p)]; d += `L${m(a)}Q${b} ${m(c)}`; } return `${d}L${pts[pts.length - 1]}`; };
 function wires() {
-  const ls = legsAll().filter(x => XY[B.links[x.key]]).map(x => ({ ...x, a: XY[B.links[x.key]], b: legXY(x.p, x.l) })).sort((x, y) => x.b[1] - y.b[1]), lane = { L: 0, R: 0 }, n = ls.length;
-  return ls.map((w, i) => { const s = w.b[0] < 195 ? 'L' : 'R', k = lane[s]++ % 7, lx = s === 'L' ? 76 - k * 3.4 : 314 + k * 3.4, ty = GY - 10 - (n - i) % 10 * 4.4; w.c = PARTS[w.p.type].wire?.(w.p, w.l) ?? WIRE[i % 8]; w.d = roundPath([w.a, [w.a[0], ty], [lx, ty], [lx, w.b[1]], w.b]); return w; });
+  const all = legsAll(), color = (w, i) => { w.c = PARTS[w.p.type].wire?.(w.p, w.l) ?? WIRE[i % 8]; return w; };
+  // (from part to part: out to the lane beside the legs, along it, across between two rows where the other leg is on the other side; to a rail, straight)
+  const over = all.filter(x => B.links[x.key]?.[0] === '#' && legAt(B.links[x.key].slice(1))).map((x, i) => { const a = legXY(x.p, x.l), o = legAt(B.links[x.key].slice(1)), b = legXY(o.p, o.l), lx = q => (q[0] < 195 ? 74 - i % 6 * 3.6 : 316 + i % 6 * 3.6), my = Math.round(((a[1] + b[1]) / 2 - rowY(1)) / RP) * RP + rowY(1) + RP / 2; return color({ ...x, d: roundPath(lx(a) === lx(b) ? [a, [lx(a), a[1]], [lx(a), b[1]], b] : [a, [lx(a), a[1]], [lx(a), my], [lx(b), my], [lx(b), b[1]], b]) }, i + 3); });
+  const rails = all.filter(x => /^=/.test(B.links[x.key])).map(x => { const a = legXY(x.p, x.l), up = B.links[x.key] === '=1'; return { ...x, c: up ? '#d9251d' : '#222', d: `M${a}H${a[0] < 195 ? (up ? 55 : 33) : up ? 335 : 357}` }; });
+  const ls = all.filter(x => XY[B.links[x.key]]).map(x => ({ ...x, a: XY[B.links[x.key]], b: legXY(x.p, x.l) })).sort((x, y) => x.b[1] - y.b[1]), lane = { L: 0, R: 0 }, n = ls.length;
+  return [...rails, ...over, ...ls.map((w, i) => { const s = w.b[0] < 195 ? 'L' : 'R', k = lane[s]++ % 7, lx = s === 'L' ? 76 - k * 3.4 : 314 + k * 3.4, ty = GY - 10 - (n - i) % 10 * 4.4; w.d = roundPath([w.a, [w.a[0], ty], [lx, ty], [lx, w.b[1]], w.b]); return color(w, i); })];
 }
 function still() {
   const h = 60 + (ROWS - 1) * RP, pat = (id, x) => `<pattern id="${id}" width="22" height="22" patternUnits="userSpaceOnUse" patternTransform="translate(${x - 11} ${rowY(1) - 11})"><rect x="7.5" y="7.5" width="7" height="7" rx="1.5" fill="#5b5f63"/></pattern>`, field = (id, x, w) => `<rect x="${x - 11}" y="${rowY(1) - 11}" width="${w}" height="${ROWS * RP}" fill="url(#${id})"/>`, [vx, vy] = XY[on.power.vcc], [gx, gy] = XY[on.power.gnd];
@@ -43,11 +47,11 @@ export const selected = () => sel, unselect = () => { sel = null; };
 /** The picture made again: after every change of the bench. */
 export function draw() {
   $('#bench').classList.toggle('wiring', !!(drag?.leg || drag?.pin));
-  const ps = B.parts.map(p => partSvg(p, rowY(p.row), st(p))), ws = wires(), q = drag?.leg || drag?.pin, wired = Object.fromEntries(ws.map(w => [w.key, w]));
+  const ps = B.parts.map(p => partSvg(p, rowY(p.row), st(p))), ws = wires(), q = drag?.leg || drag?.pin, wired = Object.fromEntries(ws.map(w => [w.key, w])); for (const w of ws) if (B.links[w.key][0] === '#') wired[B.links[w.key].slice(1)] ||= w;
   $('#gres').innerHTML = ps.map(p => p[0]).join('');
   $('#gparts').innerHTML = B.parts.map((p, i) => `<g data-part="${p.id}" ${drag?.move === p ? 'opacity=".6"' : ''}>${ps[i][1]}</g>`).join('') + (sel ? (([x, y, w, h]) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="10" stroke="#1b63b3" stroke-width="3" stroke-dasharray="7 5"/>`)(boxOf(sel)) : '');
   $('#gwires').innerHTML = ws.map(w => `<g opacity="${q ? 0.35 : sel && sel !== w.p ? 0.25 : 1}"><path class="case" d="${w.d}"/><path class="wire" d="${w.d}" stroke="${w.c}"/></g>`).join('');
-  $('#glegs').innerHTML = legsAll().map(x => { const [a, b] = legXY(x.p, x.l), w = wired[x.key]; return w ? `<circle cx="${a}" cy="${b}" r="5" fill="${w.c}" stroke="#0008" stroke-width="1.4"/>` : probes(x) ? `<circle class="probe" cx="${a}" cy="${b}" r="7" stroke="${PARTS[x.p.type].wire(x.p, x.l)}" ${B.links[x.key] ? `style="fill:${PARTS[x.p.type].wire(x.p, x.l)}"` : ''}/>` : `<circle class="loose" cx="${a}" cy="${b}" r="8.5"/>`; }).join('') + (sel && Object.keys(PARTS[sel.type].legs).length > 1 ? Object.keys(PARTS[sel.type].legs).map(l => { const [a, b] = legXY(sel, l), s = PARTS[sel.type].legs[l][0] || sel.side; return `<text x="${a + (s === 'L' ? 11 : -11)}" y="${b + 5}" font-size="12.5" text-anchor="${s === 'L' ? 'start' : 'end'}" class="tag">${l}</text>`; }).join('') : '');
+  $('#glegs').innerHTML = legsAll().map(x => { const [a, b] = legXY(x.p, x.l), w = wired[x.key]; return w ? `<circle cx="${a}" cy="${b}" r="5" fill="${w.c}" stroke="#0008" stroke-width="1.4"/>` : probes(x) ? `<circle class="probe" cx="${a}" cy="${b}" r="7" stroke="${PARTS[x.p.type].wire(x.p, x.l)}" ${B.links[x.key] ? `style="fill:${PARTS[x.p.type].wire(x.p, x.l)}"` : ''}/>` : `<circle class="${PARTS[x.p.type].chip && x.p !== sel ? 'idle' : 'loose'}" cx="${a}" cy="${b}" r="${PARTS[x.p.type].chip ? 6 : 8.5}"/>`; }).join('') + (drag?.leg ? legsAll().filter(x => x.p !== drag.leg.p && joins(drag.leg, x)).map(x => { const [a, b] = legXY(x.p, x.l); return `<circle class="tgt leg" cx="${a}" cy="${b}" r="8"/>`; }).join('') : '') + (sel && !PARTS[sel.type].label && Object.keys(PARTS[sel.type].legs).length > 1 ? Object.keys(PARTS[sel.type].legs).map(l => { const [a, b] = legXY(sel, l), s = PARTS[sel.type].legs[l][0] || sel.side; return `<text x="${a + (s === 'L' ? 11 : -11)}" y="${b + 5}" font-size="12.5" text-anchor="${s === 'L' ? 'start' : 'end'}" class="tag">${l}</text>`; }).join('') : '');
   $('#gpins').innerHTML = on.header.map(p => { const [x, y] = XY[p.id], w = ws.find(z => B.links[z.key] === p.id); return drag?.leg && takes(drag.leg, p.id) ? `<circle class="tgt" cx="${x}" cy="${y}" r="7.4"/>` : w ? `<circle cx="${x}" cy="${y}" r="5" fill="${w.c}" stroke="#0008" stroke-width="1.4"/>` : ''; }).join('');
   keysUp(); selbar(); deck(); collect(); paintPanels(); if (S.view === 'pins') pinlist();
 }
@@ -102,17 +106,20 @@ cv.addEventListener('pointermove', e => {
 });
 let pan = 0;
 function autopan() { if (!pan) pan = requestAnimationFrame(function go() { pan = 0; if (!drag?.at || !(drag.leg || drag.pin)) return; const y = drag.at[1], v = y < 90 ? 8 : y > ch - 110 ? -8 : 0; if (v) { const o = V.y; V.y += v; place(); if (V.y !== o) wireTo(); pan = requestAnimationFrame(go); } }); }
+/** The breadboard's own rails: a leg let go on one is held at that level. */
+function rail(x, px, py) { if (legDir(x.p.type, x.l) === 'in' || probes(x) || py < rowY(1) - 8 || py > rowY(ROWS) + 8) return null; const r = [[33, '=0'], [55, '=1'], [335, '=1'], [357, '=0']].find(([a]) => Math.abs(px - a) < 11); return r && { rail: r[1], xy: [r[0], py] }; }
+const aim = h => h.rail || h.pin?.id || `#${h.leg.key}`, whose = x => title(x.p) + (Object.keys(PARTS[x.p.type].legs).length > 1 ? ` ${labelOf(x.p, x.l)}` : '');
 function wireTo() {
   const [sx, sy] = drag.at, [x, y] = toW(sx, sy), from = drag.leg ? legXY(drag.leg.p, drag.leg.l) : XY[drag.pin.id], z = Z();
-  const hit = drag.leg ? near(pinHits(p => takes(drag.leg, p.id)), x, y, 34) : near(legHits(l => okLeg(l, drag.pin.id)), x, y, 34), id = hit && (hit.pin?.id || hit.leg.key);
+  const hit = drag.leg ? near([...pinHits(p => takes(drag.leg, p.id)), ...legHits(l => joins(drag.leg, l))], x, y, y < GY ? 34 : 20) || rail(drag.leg, x, y) : near(legHits(l => okLeg(l, drag.pin.id)), x, y, 34), id = hit && aim(hit);
   if (id !== drag.last) { drag.last = id; if (id) buzz(8); } drag.hit = hit;
-  const e = hit?.xy || [x, y], line = `<path class="case" d="M${from}L${e}"/><path class="wire" d="M${from}L${e}" stroke="#fff"/>${hit ? `<circle class="snap" cx="${e[0]}" cy="${e[1]}" r="8"/>` : ''}`, port = hit && portAt(hit.pin?.id || drag.pin.id);
+  const e = hit?.xy || [x, y], line = `<path class="case" d="M${from}L${e}"/><path class="wire" d="M${from}L${e}" stroke="#fff"/>${hit ? `<circle class="snap" cx="${e[0]}" cy="${e[1]}" r="8"/>` : ''}`, port = hit?.pin && portAt(hit.pin.id);
   $('#gdrag').setAttribute('transform', `translate(${V.x} ${V.y}) scale(${z})`); $('#gdrag').innerHTML = line;
   const lp = $('#loupe'); if (lp.hasAttribute('hidden')) { lp.removeAttribute('hidden'); $('#luse').setAttribute('href', '#worldg'); }
   const m = 2.3 / Math.max(1, V.k * 0.8), cx = Math.min(cw - 74, Math.max(74, sx)), cy = sy > 210 ? sy - 118 : sy + 128, fx = e[0] * z + V.x, fy = e[1] * z + V.y;
   for (const s of ['#lcc', '#lbg', '#lring']) { $(s).setAttribute('cx', cx); $(s).setAttribute('cy', cy); }
   $('#lgo').setAttribute('transform', `translate(${cx + m * (V.x - fx)} ${cy + m * (V.y - fy)}) scale(${m * z})`); $('#ldrag').innerHTML = line;
-  const txt = !hit ? (drag.pin ? 'Slide to a part' : 'Slide to a pin') : hit.pin ? `Pin ${hit.pin.g}${port ? `  ${port}` : ''}` : title(hit.leg.p) + (Object.keys(PARTS[hit.leg.p.type].legs).length > 1 ? ` ${hit.leg.l}` : ''), w = txt.length * 8.4 + 24, ty = cy > 108 && sy > 210 ? cy - 86 : cy + 82;
+  const txt = !hit ? (drag.pin ? 'Slide to a part' : 'Slide to a pin') : hit.rail ? RAIL[hit.rail] : hit.pin ? `Pin ${hit.pin.g}${port ? `  ${port}` : ''}` : whose(hit.leg), w = txt.length * 8.4 + 24, ty = cy > 108 && sy > 210 ? cy - 86 : cy + 82;
   $('#lt').textContent = txt; $('#lt').setAttribute('x', Math.min(cw - w / 2 - 4, Math.max(w / 2 + 4, cx))); $('#lt').setAttribute('y', ty + 5); $('#ltb').setAttribute('x', Math.min(cw - w - 4, Math.max(4, cx - w / 2))); $('#ltb').setAttribute('y', ty - 15); $('#ltb').setAttribute('width', w);
 }
 function moveTo(sx, sy) {
@@ -122,7 +129,7 @@ function moveTo(sx, sy) {
 function endDrag(cancel) {
   const d = drag; drag = null; $('#gdrag').innerHTML = $('#ldrag').innerHTML = ''; $('#loupe').setAttribute('hidden', ''); $('#luse').removeAttribute('href');
   if (d?.hold) { if (typeof d.hold === 'string') key(d.hold, 0); else press(d.hold, false, d.i); }
-  if (!cancel && d?.hit) { if (d.leg) connect(d.leg, d.hit.pin.id); else connect(d.hit.leg, d.pin.id); } else if (d?.leg || d?.pin || d?.move) { draw(); if (d.saved) touch(); }
+  if (!cancel && d?.hit) { if (d.leg) connect(d.leg, aim(d.hit)); else connect(d.hit.leg, d.pin.id); } else if (d?.leg || d?.pin || d?.move) { draw(); if (d.saved) touch(); }
   return d;
 }
 const up = e => {
@@ -142,12 +149,22 @@ function ease(k, x, y) { const a = { ...V }, t0 = performance.now(), ms = calmly
 
 // ---- wiring
 const changed = () => { touch(); draw(); app.rewire(); };
+const RAIL = { '=0': 'Ground, always 0', '=1': '3.3 V, always 1' };
+/** A leg joined to a pin, to a rail, or to another part's leg ('#id.leg'). */
 export function connect(x, pin) {
-  if (!okLeg(x, pin)) return; app.remember();
-  const old = sigOf(x.p, x.l); B.links[x.key] = pin; let msg = '';
+  if (pin[0] === '#') { join(x, legAt(pin.slice(1))); return; }
+  if (pin[0] !== '=' && !okLeg(x, pin)) return; app.remember();
+  if (pin[0] === '=') { cut(x.key); B.links[x.key] = pin; buzz(15); app.toast(`${whose(x)}: ${RAIL[pin]}`); changed(); return; }
+  const old = sigOf(x.p, x.l); if (legDir(x.p.type, x.l) !== 'in') cut(x.key); B.links[x.key] = pin; let msg = '';
   if (!portAt(pin)) { const free = old && !Object.entries(B.links).some(([k, v]) => k !== x.key && v === B.pins[old]) ? old : freeBits(x.p.type, x.l)[0]; if (free) { B.pins[free] = pin; msg = `${free} is now on pin ${pin}`; } else msg = `Pin ${pin} has no signal in the code yet`; }
   else msg = legDir(x.p.type, x.l) === 'in' ? `${title(x.p)} drives ${portAt(pin)}` : `${title(x.p)} shows ${portAt(pin)}`;
   buzz(15); app.toast(msg); changed();
+}
+function join(a, b) {
+  if (!b || !joins(a, b)) return; const ends = [endOf(a.key) ?? `#${a.key}`, endOf(b.key) ?? `#${b.key}`]; if (ends[0] === ends[1]) { app.toast('They are joined already'); return; } app.remember();
+  // (the leg that has no wire yet gets it; else the one that listens moves)
+  const [x, y] = !B.links[a.key] ? [a, b] : !B.links[b.key] ? [b, a] : legDir(a.p.type, a.l) === 'in' ? [b, a] : [a, b]; if (B.links[x.key]) cut(x.key); B.links[x.key] = `#${y.key}`;
+  buzz(15); app.toast(`${whose(a)} joined to ${whose(b)}`); changed();
 }
 /** The signals that fit all a part's legs, as it asks for them by the ports' names and widths (its `bus`): { leg: bit } and what to call them. For it: bus(a
  *  port's name, the legs its bits go to from the lowest, dir, any: the only port that wide will do), one(leg, a bit's name, dir), take(port, legs). */
@@ -176,25 +193,27 @@ export function moveSignal(n, pin) {
 
 /** The project on another board: its signals on that one's pins by their names, its wires after them. */
 export function toBoard(id) {
-  const by = Object.entries(B.links).map(([k, pin]) => [k, portAt(pin)]); if (id === FIRST) delete B.board; else B.board = id; B.pins = assign(B.ports, {}, boardOf(id)); B.links = {};
+  const all = Object.entries(B.links), by = all.filter(([, v]) => !/^[#=]/.test(v)).map(([k, pin]) => [k, portAt(pin)]); if (id === FIRST) delete B.board; else B.board = id; B.pins = assign(B.ports, {}, boardOf(id)); B.links = Object.fromEntries(all.filter(([, v]) => /^[#=]/.test(v)));
   for (const [k, n] of by) if (n && (onBench(B.pins[n]) || probes(legsAll().find(x => x.key === k)))) B.links[k] = B.pins[n];
 }
 
 // ---- the sheets
+/** What a wire goes to, in words. */
+const goes = v => (v[0] === '=' ? RAIL[v] : v[0] === '#' ? (legAt(v.slice(1)) ? whose(legAt(v.slice(1))) : 'nothing') : portAt(v) || `pin ${v}`);
 let leg = null; export const curLeg = () => leg;
-const users = pin => legsAll().filter(x => B.links[x.key] === pin).map(x => title(x.p)), row = (n, act, on) => { const by = users(B.pins[n]); return `<button class="li" data-act="${act}" data-v="${esc(n)}"><span><code>${esc(n)}</code><small>${by.length ? `now on ${esc([...new Set(by)].join(', '))}` : 'free'}</small></span><em class="use">${on ? 'Connected' : printed(B.pins[n])}</em></button>`; };
+const users = pin => (pin ? legsAll().filter(x => pinOf(x.key) === pin).map(x => title(x.p)) : []), row = (n, act, on) => { const by = users(B.pins[n]); return `<button class="li" data-act="${act}" data-v="${esc(n)}"><span><code>${esc(n)}</code><small>${by.length ? `now on ${esc([...new Set(by)].join(', '))}` : 'free'}</small></span><em class="use">${on ? 'Connected' : printed(B.pins[n])}</em></button>`; };
 export function legSheet(x) {
   if (probes(x)) { probeSheet(x); return; }
-  const out = legDir(x.p.type, x.l) === 'out', cur = sigOf(x.p, x.l), free = freeBits(x.p.type, x.l), all = allBits().filter(b => agree(x.p.type, x.l, b.b) && onBench(B.pins[b.b])).map(b => b.b), rest = all.filter(n => !free.includes(n)), many = Object.keys(PARTS[x.p.type].legs).length > 1, name = esc(lower(title(x.p))) + (many ? `, leg ${x.l}` : '');
-  app.sheet(`<h2>${out ? 'What should drive' : 'What should'} the ${name}${out ? '?' : ' control?'}</h2><p>You can also drag from its leg to any gold pin.</p>
-   ${cur || B.links[x.key] ? `<button class="big" data-act="unlink">Disconnect from ${esc(cur || `pin ${B.links[x.key]}`)}</button>` : free[0] ? `<button class="big" data-act="link" data-v="${esc(free[0])}">Connect to ${esc(free[0])}</button>` : ''}
-   ${free.length > (cur ? 0 : 1) ? `<h3>Free signals</h3>${free.slice(cur ? 0 : 1).map(n => row(n, 'link')).join('')}` : ''}${rest.length ? `<h3>Share a signal</h3>${rest.map(n => row(n, 'link', n === cur)).join('')}` : ''}${all.length ? '' : `<p>The code has no ${out ? 'output' : 'input'} for it yet.</p><button class="big" data-act="newport" data-v="${out ? 'output' : 'input'}">Add an ${out ? 'output' : 'input'} to the code</button>`}`);
+  const out = legDir(x.p.type, x.l) === 'out', cur = sigOf(x.p, x.l), free = freeBits(x.p.type, x.l), all = allBits().filter(b => agree(x.p.type, x.l, b.b) && onBench(B.pins[b.b])).map(b => b.b), rest = all.filter(n => !free.includes(n)), many = Object.keys(PARTS[x.p.type].legs).length > 1, name = esc(lower(title(x.p))) + (many ? `, leg ${labelOf(x.p, x.l)}` : ''), root = legsAll().find(o => B.links[o.key] === `#${x.key}`), at = B.links[x.key] || (root && `#${root.key}`), others = legsAll().filter(o => o.p !== x.p && joins(x, o));
+  app.sheet(`<h2>${legDir(x.p.type, x.l) === 'io' ? 'What is joined to' : out ? 'What should drive' : 'What should'} the ${name}${out ? '?' : legDir(x.p.type, x.l) === 'io' ? '?' : ' control?'}</h2><p>You can also drag from its leg to a pin${others.length ? ', or to another part’s leg' : ''}.</p>
+   ${at ? `<button class="big" data-act="unlink">Disconnect from ${esc(goes(at))}</button>` : free[0] ? `<button class="big" data-act="link" data-v="${esc(free[0])}">Connect to ${esc(free[0])}</button>` : ''}
+   ${free.length > (cur ? 0 : 1) ? `<h3>Free signals</h3>${free.slice(cur ? 0 : 1).map(n => row(n, 'link')).join('')}` : ''}${rest.length ? `<h3>Share a signal</h3>${rest.map(n => row(n, 'link', n === cur)).join('')}` : ''}${PARTS[x.p.type].circuit && legDir(x.p.type, x.l) !== 'in' ? '<h3>Hold it at a level</h3><div class="two"><button data-act="tie" data-v="=1">3.3 V, 1</button><button data-act="tie" data-v="=0">Ground, 0</button></div>' : ''}${others.length ? `<h3>Another part</h3>${others.slice(0, 80).map(o => `<button class="li" data-act="join" data-v="${esc(o.key)}"><span>${esc(whose(o))}</span><em class="use">${esc(sigOf(o.p, o.l) || '')}</em></button>`).join('')}` : ''}${all.length || others.length ? '' : `<p>The code has no ${out ? 'output' : 'input'} for it yet.</p><button class="big" data-act="newport" data-v="${out ? 'output' : 'input'}">Add an ${out ? 'output' : 'input'} to the code</button>`}`);
   leg = x;
 }
 /** Where a probe goes: on any signal, the board's own too. */
 function probeSheet(x) {
   const cur = sigOf(x.p, x.l), l = allBits().map(q => q.b).filter(b => b !== clock() && B.pins[b]);
-  app.sheet(`<h2>What should ${x.l} show?</h2><p>A probe only listens. You can also drag it to a pin.</p>${B.links[x.key] ? `<button class="big" data-act="unlink">Take it off ${esc(cur || `pin ${B.links[x.key]}`)}</button>` : ''}${l.map(n => { const o = on.onboard[B.pins[n]], by = users(B.pins[n]); return `<button class="li" data-act="link" data-v="${esc(n)}"><span><code>${esc(n)}</code><small>${esc(o ? o.name : [...new Set(by)].join(', ') || 'nothing wired')}</small></span><em class="use">${n === cur ? 'Connected' : printed(B.pins[n])}</em></button>`; }).join('') || '<p>The code has no signals yet.</p>'}`);
+  app.sheet(`<h2>What should ${x.l} show?</h2><p>A probe only listens. You can also drag it to a pin.</p>${B.links[x.key] ? `<button class="big" data-act="unlink">Take it off ${esc(goes(B.links[x.key]))}</button>` : ''}${l.map(n => { const o = on.onboard[B.pins[n]], by = users(B.pins[n]); return `<button class="li" data-act="link" data-v="${esc(n)}"><span><code>${esc(n)}</code><small>${esc(o ? o.name : [...new Set(by)].join(', ') || 'nothing wired')}</small></span><em class="use">${n === cur ? 'Connected' : printed(B.pins[n])}</em></button>`; }).join('') || '<p>The code has no signals yet.</p>'}`);
   leg = x;
 }
 export function pinSheet(id) {
@@ -216,7 +235,7 @@ export function selbar() {
   const b = $('#selbar'); b.hidden = !sel; $('#add').hidden = !!sel; if (!sel) return;
   const legs = Object.keys(PARTS[sel.type].legs), n = legs.filter(l => B.links[`${sel.id}.${l}`]), bus = busFor(sel), first = n.length && sigOf(sel, n[0]), { low: opt, colors, panel } = PARTS[sel.type];
   const see = panel && n.length ? '<button class="pri" data-act="scopen">Open screen</button>' : '';
-  b.innerHTML = `<div class="hd"><b>${esc(title(sel))}</b><span>${n.length ? esc(legs.length > 1 ? `${n.length} of ${legs.length} legs wired` : `${first || 'no signal'}, pin ${B.links[`${sel.id}.${n[0]}`]}`) : 'not wired yet'}. Drag to move.</span></div>${colors ? `<div class="sw">${Object.keys(COL).map(c => `<button data-act="color" data-v="${c}" class="${c === sel.color ? 'on' : ''}" style="--c:${COL[c][0]}" aria-label="${c}"></button>`).join('')}</div>` : ''}${opt ? `<div class="two">${opt.map((t, i) => `<button data-act="low" data-v="${i}" class="${!!sel.low === !!i ? 'on' : ''}">${t}</button>`).join('')}</div>` : ''}<div class="btns">${see}${legs.length > 1 ? (bus ? '<button class="pri" data-act="bus">Wire it all</button>' : '') : `<button class="pri" data-act="wiresel">${n.length ? 'Rewire' : 'Wire it'}</button>`}${first ? '<button data-act="seecode">See in code</button>' : ''}<button class="del" data-act="delpart">Remove</button></div>`;
+  b.innerHTML = `<div class="hd"><b>${esc(title(sel))}</b><span>${PARTS[sel.type].hint ? `${esc(PARTS[sel.type].hint)}. ` : ''}${n.length ? esc(legs.length > 1 ? `${n.length} of ${legs.length} legs wired` : goes(B.links[`${sel.id}.${n[0]}`])) : 'not wired yet'}. Drag to move.</span></div>${colors ? `<div class="sw">${Object.keys(COL).map(c => `<button data-act="color" data-v="${c}" class="${c === sel.color ? 'on' : ''}" style="--c:${COL[c][0]}" aria-label="${c}"></button>`).join('')}</div>` : ''}${opt ? `<div class="two">${opt.map((t, i) => `<button data-act="low" data-v="${i}" class="${!!sel.low === !!i ? 'on' : ''}">${t}</button>`).join('')}</div>` : ''}<div class="btns">${see}${legs.length > 1 ? (bus ? '<button class="pri" data-act="bus">Wire it all</button>' : '') : `<button class="pri" data-act="wiresel">${n.length ? 'Rewire' : 'Wire it'}</button>`}${first ? '<button data-act="seecode">See in code</button>' : ''}<button class="del" data-act="delpart">Remove</button></div>`;
 }
 const held = () => on.buttons.filter(o => portAt(o.pin));   // (the board's buttons the design reads)
 const deckKeys = () => [...held().map(o => [o.key, o.key.toUpperCase(), portAt(o.pin)]), ...B.parts.flatMap(p => (PARTS[p.type].deck?.(p, l => sigOf(p, l)) || []).map(([k, a, b]) => [`${k}${p.id}`, a, b]))].slice(0, 5);

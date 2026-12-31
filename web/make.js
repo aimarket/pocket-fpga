@@ -1,5 +1,5 @@
 // The Build screen: the design made into the file its board loads, by the tools of its chip's family (engine/tools.js), in a worker of its own; the last one of each project kept.
-import { $, B, S, allBits, app, board, buzz, dropBuild, esc, keepBuild, phone, readBuild } from './state.js';
+import { $, B, S, allBits, app, board, buzz, dropBuild, esc, keepBuild, phone, pinOf, readBuild } from './state.js';
 import { boardOf } from '../boards/index.js';
 import { langOf } from '../languages/index.js';
 import { PARTS } from '../parts/index.js';
@@ -10,7 +10,7 @@ const slug = n => n.toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, 
 export const name = (b = B) => `${slug(b.name)}.${ext(b)}`;
 const design = () => B.files.filter(f => !(B.benches || []).some(b => b.file === f.name));
 /** The inputs held up on the real board: what is pressed to 0. */
-function pulls() { const up = {}; for (const p of B.parts) for (const [k, pin] of Object.entries(B.links)) if (k.startsWith(`${p.id}.`) && PARTS[p.type].pull?.(p)) { const b = allBits().find(x => B.pins[x.b] === pin); if (b?.dir === 'in') up[b.b] = true; } for (const p of B.ports) if (activeLow(p.name)) for (const x of allBits()) if (x.b.replace(/\[.*/, '') === p.name) up[x.b] = true; return up; }
+function pulls() { const up = {}; for (const p of B.parts) for (const k of Object.keys(B.links)) if (k.startsWith(`${p.id}.`) && PARTS[p.type].pull?.(p)) { const pin = pinOf(k), b = allBits().find(x => B.pins[x.b] === pin); if (b?.dir === 'in') up[b.b] = true; } for (const p of B.ports) if (activeLow(p.name)) for (const x of allBits()) if (x.b.replace(/\[.*/, '') === p.name) up[x.b] = true; return up; }
 export const constraints = () => board().family.constraints(board(), B.ports, B.pins, pulls());
 const sig = () => JSON.stringify([B.top, design().map(f => [f.name, f.text]), constraints()]);
 export async function opened() { of = B.id; last = null; const r = await readBuild(of); if (of === B.id) { last = r || null; if (S.tab === 'build') draw(); } }

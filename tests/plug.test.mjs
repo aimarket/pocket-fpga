@@ -10,9 +10,9 @@ const read = f => fs.readFileSync(new URL(`../${f}`, import.meta.url), 'utf8');
 test('each part says what is asked of it, and draws itself', () => {
   for (const [id, k] of Object.entries(PARTS)) {
     assert.ok(k.name && k.group && k.icon && k.rows > 0 && Object.keys(k.legs).length, id); const p = { id: 7, type: id, row: 3, side: k.wide ? 'C' : 'L', ...k.fresh?.(0) };
-    for (const [l, [side, row]] of Object.entries(k.legs)) { assert.ok(['L', 'R', ''].includes(side) && row < k.rows && (k.wide ? side : !side), `${id}.${l}`); assert.match(legDir(id, l), /^(in|out|any)$/); if (legDir(id, l) === 'any') assert.ok(k.wire(p, l), `${id}.${l}: a probe has its colour`); }
+    for (const [l, [side, row]] of Object.entries(k.legs)) { assert.ok(['L', 'R', ''].includes(side) && row < k.rows && (k.wide ? side : !side), `${id}.${l}`); assert.match(legDir(id, l), /^(in|out|io|any)$/); if (legDir(id, l) === 'any') assert.ok(k.wire(p, l), `${id}.${l}: a probe has its colour`); }
     for (const low of [false, true]) for (const st of [0, 1]) { const s = k.svg({ ...p, low }, pen(p, RP, k.rows), st); assert.equal(s.length, 2, id); assert.ok(!/undefined|NaN/.test(s.join('')), `${id}: ${/.{30}(undefined|NaN).{20}/.exec(s.join(''))?.[0]}`); }
-    const drives = Object.keys(k.legs).some(l => legDir(id, l) === 'in'); assert.equal(!!k.press, drives, id); assert.equal(!!(k.drive || k.contacts), drives, id); if (Object.keys(k.legs).some(l => legDir(id, l) !== 'in')) assert.ok(k.watch || k.contacts, id);
+    const drives = Object.keys(k.legs).some(l => legDir(id, l) === 'in'); if (!k.chip) { assert.equal(!!k.press, drives, id); if (drives) assert.ok(k.drive || k.ctl, id); } if (Object.keys(k.legs).some(l => legDir(id, l) !== 'in')) assert.ok(k.watch || k.circuit, id);
   }
 });
 test('each board says what is asked of it', () => {

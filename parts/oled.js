@@ -10,7 +10,7 @@ function listen() {
     state() { if (!dirty) return undefined; dirty = false; return chip.state().rows; } };
 }
 export default {
-  name: 'OLED screen', group: 'Displays', rows: 6, wide: 1, legs: legs('L', ['SCL', 'SDA'], 2), dir: 'out', acks: true,
+  name: 'OLED screen', group: 'Displays', rows: 6, wide: 1, legs: legs('L', ['SCL', 'SDA'], 2), dir: 'out', circuit: () => 'i2cack', ctl: () => 0x3C,
   icon: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M7 15l3-5 3 3 4-5"/>',
   bus({ one }) { one('SCL', /scl|sck/i, 'out'); one('SDA', /sda/i, 'out'); },
   watch: (p, w) => w.listen(listen),

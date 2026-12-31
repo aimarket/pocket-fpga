@@ -1,11 +1,13 @@
 // A design running on the bench: its parts read and driven, every signal's changes kept for the waves, its state saved now and then
 // so that any moment kept can be run again exactly. No worker, no DOM: tests/ runs it in Node.
-import { addKeypad, build, instance, netlist } from './compile.js';
+import { build, CompileError, instance, netlist } from './compile.js';
+import { graft, netsOf } from './graft.js';
+import CIRCUITS from '../circuits/netlists.json' with { type: 'json' };
 import { activeLow, bitsOf } from './ports.js';
 import { serial, ws2812 } from './devices.js';
 import { BURST } from './scope.js';
 import { boardOf } from '../boards/index.js';
-import { PARTS } from '../parts/index.js';
+import { legDir, PARTS } from '../parts/index.js';
 import { vgaPixels } from '../../Silinx/core/vga.js';
 import { textBytes, uartFrames } from '../../Silinx/core/uart.js';
 
@@ -22,32 +24,34 @@ export class Runner {
     this.design = design; this.nl = nl; this.cycle = 0; this.rate = 20000; this.speed = 1; this.values = {}; this.queue = []; this.inputs = []; this.snaps = []; this.logs = new Map(); this.state = bench.state || {};
     this.board = boardOf(bench.board); this.hz = this.board.hz; this.wire(bench);
   }
-  /** The bench's wires as they are now: the design goes on where it was, unless its netlist changed (a keypad). */
+  /** The bench's wires as they are now: the design goes on where it was, unless its netlist changed (a chip, a keypad). */
   wire(bench, record = this.recording ?? true) {
     this.recording = record;
-    const json = structuredClone(this.nl.json), top = this.nl.top, mod = json.modules[top], bit = {}, dirOf = {}, pinBit = {};
-    for (const p of this.design.ports) { const nb = mod.ports[p.name]?.bits || []; bitsOf(p).forEach((b, i) => { bit[b] = nb[i]; dirOf[b] = p.dir; }); }
-    for (const [b, pin] of Object.entries(bench.pins)) if (b in bit) pinBit[pin] = b;
-    const legs = p => Object.fromEntries(Object.keys(PARTS[p.type].legs).map(l => [l, pinBit[bench.links[`${p.id}.${l}`]]]));
-    this.bench = bench; this.legs = Object.fromEntries(bench.parts.map(p => [p.id, legs(p)])); this.pads = {};
-    let sig = '';
+    const json = structuredClone(this.nl.json), top = this.nl.top, mod = json.modules[top], ports = {}, pinBit = {}, legsOf = p => Object.keys(PARTS[p.type].legs);
+    for (const p of this.design.ports) { const nb = mod.ports[p.name]?.bits || []; bitsOf(p).forEach((b, i) => { if (nb[i] !== undefined) ports[b] = [p.dir, nb[i], p.name, i]; }); }
+    for (const [b, pin] of Object.entries(bench.pins)) if (b in ports) pinBit[pin] = b;
+    const on = netsOf(bench.parts, bench.links, pinBit, legsOf);
+    this.bench = bench; this.legs = Object.fromEntries(bench.parts.map(p => [p.id, Object.fromEntries(legsOf(p).map(l => [l, on[`${p.id}.${l}`]]))]));
+    const circuits = [], fingers = new Set(), names = new Set(Object.values(on));
     for (const p of bench.parts) {
-      const K = PARTS[p.type].contacts?.(p); if (!K) continue; const on = (l, ok) => l.map((leg, i) => ({ i, b: this.legs[p.id][leg] })).filter(x => x.b && ok(dirOf[x.b])), ins = on(K.ins, d => d === 'in'), outs = on(K.outs, d => d !== 'in');
-      if (ins.length && outs.length) { addKeypad(json, top, `kp${p.id}`, ins.map(x => bit[x.b]), outs.map(x => bit[x.b]), K.pullUp); this.pads[p.id] = { ins: ins.map(x => x.i), outs: outs.map(x => x.i), n: K.outs.length }; sig += JSON.stringify([p.id, ins, outs, K.pullUp]); }
+      const P = PARTS[p.type], g = this.legs[p.id], name = P.circuit?.(p); if (name) circuits.push({ id: p.id, net: CIRCUITS[name], legs: g, floats: P.floats ?? 1, name });
+      if (P.drive) for (const [l, n] of Object.entries(g)) if (n && legDir(p.type, l) === 'in') fingers.add(n);
     }
-    const lean = build(json, top), same = this.lean && sig === this.sig && lean.vars.length === this.lean.vars.length, kept = same ? this.inst.snap() : null, mems = same ? this.inst.mems.map(m => m.slice()) : null;
+    // (the board's clock is the design's port on its pin, else one so named that nothing is wired to)
+    const clock = this.board.clocks.map(c => pinBit[c.pin]).find(Boolean) || this.design.ports.filter(p => p.dir === 'in' && p.w === 1 && !p.vec && /cl(oc)?k|osc/i.test(p.name) && !names.has(p.name)).map(p => p.name)[0];
+    const make = loops => { const g = graft(mod, { ports, circuits, names, fingers, clock, hz: this.hz, loops }); json.modules[top] = g.mod; return [g, build(json, top, { clock: g.clock })]; };
+    let g, lean; try { [g, lean] = make(false); } catch (e) { if (!circuits.length || !/loop/.test(e.message)) throw e; [g, lean] = make(true); }
+    const sig = JSON.stringify(circuits.map(c => [c.id, c.name, c.legs, Object.values(c.legs).map(n => n && fingers.has(n))])), same = this.lean && sig === this.sig && lean.vars.length === this.lean.vars.length, kept = same ? this.inst.snap() : null, mems = same ? this.inst.mems.map(m => m.slice()) : null, nets = this.nets = g.nets;
     if (this.lean && !same) this.forget();
-    this.lean = lean; this.sig = sig; this.warnings = [...this.nl.warnings, ...lean.warnings]; this.clock = lean.clock?.port || null;
+    this.lean = lean; this.sig = sig; this.warnings = [...this.nl.warnings, ...lean.warnings]; this.clock = g.clock; this.outs = Object.entries(g.outs).map(([id, o]) => ({ id, o: Object.entries(o).map(([k, bits]) => [k, partsOf(bits, lean.src)]), was: '' })); this.clashes = g.clashes;
 
     // what is listened to: { levels, pairs, pins, vga }, its keys as the screens know them
-    const out = b => { const p = b && dirOf[b]; return p === 'inout' ? lean.nets.get(`${b.replace(/\[.*/, '')}:out`)?.[indexOf(this.design.ports, b)] : p === 'out' ? bit[b] : undefined; };
+    const out = n => (n && nets[n]?.driven ? nets[n].bits[0] : undefined);
     const watch = { levels: [], pairs: [], pins: [] }; this.lights = []; this.fixed = []; this.ears = []; this.screen = null; this.devs = {};
     const light = (key, b, low) => { const n = out(b); if (n === undefined) return; if (typeof n === 'string') this.fixed.push([key, +(n === '1') ^ low]); else { this.lights.push({ key, low }); watch.levels.push({ bit: n, on: 1 }); } };
     const both = (key, a, al, b, bl) => { const x = out(a), y = out(b); if (x === undefined || y === undefined) return; if (typeof x === 'string' || typeof y === 'string') return; this.dual.push(key); watch.pairs.push([{ bit: x, on: al ? 0 : 1 }, { bit: y, on: bl ? 0 : 1 }]); };
-    const ear = (dev, leg, b) => { if (b && dirOf[b] === 'inout') { duplex(dev, leg, b); return; } const n = out(b); if (n === undefined) return; if (typeof n === 'string') { dev.edge(leg, +(n === '1'), 0); return; } this.ears.push({ dev, leg }); watch.pins.push(n); };
-    // (an open wire: the design's level where it drives it, else 1, its pull-up)
-    const duplex = (dev, leg, b) => { const i = indexOf(this.design.ports, b), nets = ['out', 'en'].map(k => lean.nets.get(`${b.replace(/\[.*/, '')}:${k}`)?.[i] ?? '0'), io = { dev, leg, at: [0, 0], was: 1 }; nets.forEach((n, k) => { if (typeof n === 'string') io.at[k] = +(n === '1'); else { this.ears.push({ io, k }); watch.pins.push(n); } }); };
-    const had = this.scopes || {}, probe = b => (dirOf[b] === 'inout' ? ['out', 'en'].map(k => lean.nets.get(`${b.replace(/\[.*/, '')}:${k}`)?.[indexOf(this.design.ports, b)] ?? '0') : [bit[b]]); this.scopes = {}; this.probed = [];
+    const ear = (dev, leg, b) => { const n = out(b); if (n === undefined) return; if (typeof n === 'string') { dev.edge(leg, +(n === '1'), 0); return; } this.ears.push({ dev, leg }); watch.pins.push(n); };
+    const had = this.scopes || {}, probe = n => nets[n].bits.slice(0, 1); this.scopes = {}; this.probed = [];
     this.dual = [];
     const { leds, colour, tx } = this.board, hz = this.hz, listen = (id, make, legs, keep = true) => { const dev = (keep && this.old?.[id]) || make(hz); this.devs[id] = dev; for (const [l, b] of Object.entries(legs)) ear(dev, l, b); };
     leds.forEach(o => light(o.key, pinBit[o.pin], o.low ? 1 : 0));
@@ -66,15 +70,15 @@ export class Runner {
     this.baud = bench.baud; this.old = this.devs;
 
     this.pick(bench.signals);
-    this.model = build(json, top, { watch, tracks: record ? this.tracks : [], probes: this.probed.map(x => x.net) });
+    this.model = build(json, top, { clock: g.clock, watch, tracks: record ? this.tracks : [], probes: this.probed.map(x => x.net) });
     this.inst = instance(this.model); this.replay = this.mirror = null;
     if (kept) { this.inst.load(kept, this.cycle); this.inst.mems.forEach((m, i) => m.set(mems[i])); }
     this.inst.record?.(BUDGET); this.inst.take();
 
     // the inputs: each net bit's port and place; those nothing drives at rest
     this.where = new Map(); for (const p of lean.inputs) p.bits?.forEach((b, i) => { if (typeof b === 'number') this.where.set(b, [p, i]); });
-    this.bit = bit; this.pinBit = pinBit;
-    for (const p of this.design.ports) if (p.dir !== 'out' && p.name !== this.clock) for (const b of bitsOf(p)) this.setBit(b, p.dir === 'inout' ? +!bench.parts.some(q => PARTS[q.type].acks && Object.values(this.legs[q.id]).includes(b)) : +(activeLow(p.name) || pinBit[this.board.rx?.pin] === b));
+    this.pinBit = pinBit;
+    for (const [n, x] of Object.entries(nets)) if (x.hand && n !== g.clock) this.setBit(n, x.dir === 'inout' ? 1 : x.dir === 'net' || x.rest !== undefined ? x.rest : +(activeLow(ports[n][2]) || pinBit[this.board.rx?.pin] === n));
     for (const p of bench.parts) this.control(p);
     for (const { key } of this.board.buttons) this.set(key, 0, this.state[key] ? 1 : 0);
     this.inst.run(0); this.inst.probes?.(BURST, this.slices(), true); if (!this.snaps.length) this.snapshot();
@@ -87,11 +91,11 @@ export class Runner {
     const old = this.values[name] ?? 0n, nv = v ? old | 1n << BigInt(i) : old & ~(1n << BigInt(i)); if (nv === old && this.values[name] !== undefined) return;
     this.values[name] = nv; const x = p.kind === 'b' ? nv : Number(nv); this.inst.set(p.v, x); this.inputs.push([c, p.v, x]); const g = this.logs.get(p.v); if (g) { g.c.push(c); g.v.push(x); }
   }
-  setBit(b, v) { const w = this.where.get(this.bit[b]); if (w) this.put(w[0].name, w[1], v); }
-  /** A part's control as its state says: on its legs, or its keys between them. */
+  setBit(n, v) { const w = this.where.get(this.nets[n]?.hand?.[0]); if (w) this.put(w[0].name, w[1], v); }
+  /** A part's control as its state says: on its legs, or in its circuit. */
   control(p) {
-    const s = this.state[p.id] || 0, g = this.legs[p.id], pad = this.pads[p.id]; PARTS[p.type].drive?.(p, s, { idle: !this.queue.length, set: (l, v) => { if (g[l]) this.setBit(g[l], v); } });
-    pad?.ins.forEach((r, i) => pad.outs.forEach((c, j) => this.put(`kp${p.id}`, i * pad.outs.length + j, s >> (r * pad.n + c) & 1)));
+    const s = this.state[p.id] || 0, g = this.legs[p.id], P = PARTS[p.type], port = P.ctl && this.lean.inputs.find(q => q.name === `ctl:${p.id}`); P.drive?.(p, s, { idle: !this.queue.length, set: (l, v) => { if (g[l]) this.setBit(g[l], v); } });
+    if (port) { const v = BigInt(P.ctl(p, s)); port.bits.forEach((_, i) => this.put(port.name, i, v >> BigInt(i) & 1n)); }
   }
   /** What a finger does: id (a button of the board's, 's1', or a part's), v its state (on, or a bit for each of its keys), or a knob's step. */
   set(id, _, v) {
@@ -136,10 +140,9 @@ export class Runner {
     const { counts } = this.inst.take(), out = { cycle: this.cycle, speed: this.speed, l: {}, d: {} }, nl = this.lights.length;
     this.lights.forEach((x, i) => { const d = counts[i] / n; out.l[x.key] = +(x.low ? 1 - d : d).toFixed(3); }); for (const [k, v] of this.fixed) out.l[k] = v;
     this.dual.forEach((k, i) => { out.l[k] = +(counts[nl + i] / n).toFixed(3); });
-    const p = this.inst.pins?.take?.() || []; for (let i = 0; i < p.length; i += 3) { const e = this.ears[p[i + 1]]; if (!e) continue; if (!e.io) { e.dev.edge(e.leg, p[i + 2], p[i]); continue; }
-      const { io } = e; io.at[e.k] = p[i + 2]; let j = i + 3; while (p[j] === p[i] && this.ears[p[j + 1]]?.io !== io) j += 3; if (p[j] === p[i]) continue;   // (its other half changes with it)
-      const v = io.at[1] ? io.at[0] : 1; if (v !== io.was) { io.was = v; io.dev.edge(io.leg, v, p[i]); } }
+    const p = this.inst.pins?.take?.() || []; for (let i = 0; i < p.length; i += 3) { const e = this.ears[p[i + 1]]; if (e) e.dev.edge(e.leg, p[i + 2], p[i]); }
     for (const [k, d] of Object.entries(this.devs)) { const s = d.state(this.cycle); if (s !== undefined) out.d[k] = s; }
+    if (this.outs.length) { const v = this.inst.vals(); for (const x of this.outs) { const s = Object.fromEntries(x.o.map(([k, l]) => [k, l.reduce((a, q) => a + (q.v === undefined ? 1 : Number(BigInt(v[q.v]) >> BigInt(q.off) & (1n << BigInt(q.len)) - 1n)) * 2 ** q.pos, 0)])), j = JSON.stringify(s); if (j !== x.was) { x.was = j; out.d[x.id] = s; } } }
     if (this.screen) { const v = this.inst.vga, f = v.state[16]; if (f !== this.seen) { this.seen = f; out.vga = { id: this.screen, px: vgaPixels(v.fb, [2, 2, 2]) }; } }
     this.inst.probes?.(BURST, this.slices()).forEach((x, i) => { const { dev, k } = this.probed[i]; dev.feed(k, x, this.cycle); });
     out.s = Object.fromEntries(Object.entries(this.scopes).map(([k, d]) => [k, d.screen((a, b) => this.probe(d, a, b))]));
@@ -152,8 +155,8 @@ export class Runner {
   scope(id, p, arm, live) { const d = this.scopes[id]; if (!d) return null; const l = this.bench.parts, i = l.findIndex(q => String(q.id) === String(id)); l[i] = { ...p, id: l[i].id, type: l[i].type }; d.set(p); if (arm) d.arm(); return d.screen((a, b) => this.probe(d, a, b), live); }
   /** Every change its probes saw from cycle a to b, that moment run again: [[cycle, level…]…], or null (too long ago). */
   probe(dev, a, b) {
-    const s = this.before(a); if (!s) return null; const far = this.probed.map(() => 1e12), { json, top } = this.model.source;
-    this.mirror ||= instance(build(json, top, { probes: this.probed.map(x => x.net) })); this.rerun(this.mirror, s, a, b, on => { this.mirror.run(0); this.mirror.probes(on ? 1e6 : 0, far, true); });
+    const s = this.before(a); if (!s) return null; const far = this.probed.map(() => 1e12), { json, top, clock } = this.model.source;
+    this.mirror ||= instance(build(json, top, { clock, probes: this.probed.map(x => x.net) })); this.rerun(this.mirror, s, a, b, on => { this.mirror.run(0); this.mirror.probes(on ? 1e6 : 0, far, true); });
     return this.mirror.probes(0, far).map(x => x.e).filter((_, i) => this.probed[i].dev === dev);
   }
 
@@ -161,8 +164,8 @@ export class Runner {
   /** The signals there are, and those followed (by name, else the ports and the registers). */
   pick(names) {
     const { nets, src } = this.lean, ports = this.design.ports.map(p => p.name).filter(n => n !== this.clock), seen = new Set(), all = [];
-    const add = (name, key = name) => { const bits = nets.get(key); if (!bits || /[$:]/.test(name)) return; const id = bits.join(); if (seen.has(id) && !ports.includes(name)) return; seen.add(id); all.push({ name, w: bits.length, bits, port: ports.includes(name) }); };
-    for (const n of ports) add(n, nets.has(`${n}:out`) ? `${n}:out` : n);
+    const add = (name, bits = nets.get(name)) => { if (!bits || /[$:]/.test(name)) return; const id = bits.join(); if (seen.has(id) && !ports.includes(name)) return; seen.add(id); all.push({ name, w: bits.length, bits, port: ports.includes(name) }); };
+    for (const n of ports) { const p = this.design.ports.find(q => q.name === n); add(n, p.dir === 'inout' ? bitsOf(p).map(b => this.nets[b].bits[0]) : undefined); }
     for (const n of [...nets.keys()].filter(k => k !== this.clock && !ports.includes(k)).sort((a, b) => a.split('.').length - b.split('.').length)) add(n);
     this.signals = all.slice(0, 200);
     const ins = this.signals.filter(s => this.design.ports.find(p => p.name === s.name)?.dir === 'in'), outs = this.signals.filter(s => s.port && !ins.includes(s)), inner = this.signals.filter(s => !s.port && !s.name.includes('.'));
@@ -224,11 +227,10 @@ export class Runner {
   /** That moment run again from the state kept before it: every change of every signal shown. */
   again(a, b, budget = 1e6) {
     const s = this.before(a); if (!s || b <= a) return null;
-    if (!this.replay) { const vs = [...this.tracks, ...this.fast]; this.replay = { vs, inst: instance(build(this.model.source.json, this.model.source.top, { tracks: vs })) }; }
+    if (!this.replay) { const vs = [...this.tracks, ...this.fast]; this.replay = { vs, inst: instance(build(this.model.source.json, this.model.source.top, { clock: this.clock, tracks: vs })) }; }
     const { inst, vs } = this.replay; this.rerun(inst, s, a, b, on => inst.record?.(on ? budget : 0, true));
     const rec = inst.record?.(0) || [], logs = new Map(); rec.forEach(({ e, full }, k) => { const g = { c: [], v: [] }; for (let j = 0; j < e.length; j += 2) { g.c.push(j ? e[j] : a); g.v.push(e[j + 1]); } if (full) { g.c.push(e[e.length - 2]); g.v.push(BUSY); } logs.set(vs[k], g); });
     for (const v of this.given) { const g = { c: [a], v: [s.s[v]] }; for (const [t, k, x] of this.inputs) if (k === v && t >= s.c && t < b) { if (t <= a) g.v[0] = x; else { g.c.push(t); g.v.push(x); } } logs.set(v, g); }
     return logs;
   }
 }
-const indexOf = (ports, b) => { const p = ports.find(q => bitsOf(q).includes(b)); return p ? bitsOf(p).indexOf(b) : 0; };

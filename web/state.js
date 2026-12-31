@@ -19,11 +19,25 @@ export const buzz = ms => { try { navigator.vibrate?.(ms); } catch { /* not here
 export const title = p => PARTS[p.type].title?.(p) ?? PARTS[p.type].name;
 export const lower = s => s.replace(/^[A-Z](?=[a-z])/, c => c.toLowerCase());
 export const portAt = pin => (pin ? Object.keys(B.pins).find(k => B.pins[k] === pin) : undefined);
-export const sigOf = (p, leg) => portAt(B.links[`${p.id}.${leg}`]);
+/** Where a leg's wire ends, through the other parts' legs it goes to: a pin, a rail ('=0', '=1'), another leg ('#id.leg'); none: undefined. */
+export const endOf = key => { let k = key; for (let n = 0; n < 99; n++) { const v = B.links[k]; if (!v) break; if (v[0] !== '#') return v; k = v.slice(1); } return k === key ? undefined : `#${k}`; };
+export const pinOf = key => { const e = endOf(key); return e && !/^[#=]/.test(e) ? e : undefined; };
+export const sigOf = (p, leg) => portAt(pinOf(`${p.id}.${leg}`));
+export const labelOf = (p, leg) => PARTS[p.type].label?.(leg) ?? leg;
+export const legAt = key => { const i = key.indexOf('.'), p = B.parts.find(q => String(q.id) === key.slice(0, i)), l = key.slice(i + 1); return p && l in PARTS[p.type].legs ? { p, l, key } : null; };
+/** Can two parts' legs be joined: not when both drive. */
+export const joins = (a, b) => a.key !== b.key && !(legDir(a.p.type, a.l) === 'in' && legDir(b.p.type, b.l) === 'in');
+/** A leg's own wire taken off: what drives keeps the legs that go to it. */
+export const unlink = x => { if (legDir(x.p.type, x.l) === 'in' && B.links[x.key]) delete B.links[x.key]; else cut(x.key); };
+/** Taken off: the legs that went to this one go where it went, else to the first of them. */
+export function cut(key) {
+  const to = B.links[key]; delete B.links[key]; let first = to; const l = Object.keys(B.links).filter(k => B.links[k] === `#${key}`);
+  for (const k of l) { if (first) B.links[k] = first; else delete B.links[k]; first ||= `#${k}`; }
+}
 export const allBits = () => B.ports.flatMap(p => bitsOf(p).map(b => ({ b, dir: p.dir })));
 export const bitDir = b => B.ports.find(p => bitsOf(p).includes(b))?.dir;
 /** Can that leg go with that port: a part the design drives with an output, one it reads with an input, an open wire with either; a probe with any but the clock. */
-export const agree = (type, leg, b) => { const d = bitDir(b), l = legDir(type, leg); return l === 'any' ? !!b && b !== clock() : !b || d === 'inout' || d === l; };
+export const agree = (type, leg, b) => { const d = bitDir(b), l = legDir(type, leg); return l === 'any' ? !!b && b !== clock() : !b || d === 'inout' || l === 'io' || d === l; };
 export const legsAll = () => B.parts.flatMap(p => Object.keys(PARTS[p.type].legs).map(l => ({ p, l, key: `${p.id}.${l}` })));
 export const clock = () => portAt(board().clock?.pin);
 export const onBench = pin => board().free.includes(pin);

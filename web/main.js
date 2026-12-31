@@ -103,7 +103,7 @@ const ofSample = k => { const s = SAMPLES[k]; return { ...blank(), name: free(s.
 function clean(x) {
   if (!x || typeof x !== 'object' || !Array.isArray(x.files) || !x.files.length) throw new Error('That is not a project of this app'); if (x.board && !Object.hasOwn(BOARDS, x.board)) throw new Error('That project is for a board this app does not have'); const obj = o => (o && typeof o === 'object' && !Array.isArray(o) ? o : {}), strs = o => Object.fromEntries(Object.entries(obj(o)).filter(([, v]) => typeof v === 'string')), num = v => Number.isInteger(v);
   const parts = (Array.isArray(x.parts) ? x.parts : []).filter(p => p && Object.hasOwn(PARTS, p.type) && num(p.id) && num(p.row) && /^[LRC]$/.test(p.side)).map(p => ({ id: p.id, type: p.type, row: p.row, side: p.side, ...PARTS[p.type].keep?.(p), ...(p.low && { low: true }) }));
-  return { ...blank(), board: x.board || undefined, name: free(String(x.name || 'Project').slice(0, 60)), files: x.files.map((f, i) => ({ name: tidy(String(f?.name ?? '').slice(-200)) || `file${i}${LANGUAGES[0].ext}`, text: String(f?.text ?? '') })), ...(Array.isArray(x.dirs) && { dirs: x.dirs.map(d => tidy(String(d).slice(-200))).filter(Boolean) }), parts, pins: strs(x.pins), links: strs(x.links), ...(num(x.baud) && { baud: x.baud }) };
+  return { ...blank(), board: x.board || undefined, name: free(String(x.name || 'Project').slice(0, 60)), files: x.files.map((f, i) => ({ name: tidy(String(f?.name ?? '').slice(-200)) || `file${i}${LANGUAGES[0].ext}`, text: String(f?.text ?? '') })), ...(Array.isArray(x.dirs) && { dirs: x.dirs.map(d => tidy(String(d).slice(-200))).filter(Boolean) }), parts, pins: strs(x.pins), links: Object.fromEntries(Object.entries(strs(x.links)).filter(([k, v]) => /^\d+\.\w+$/.test(k) && /^([\w-]+|#\d+\.\w+|=[01])$/.test(v))), ...(num(x.baud) && { baud: x.baud }) };
 }
 function openP(b) {
   if (R.on) stop(); if (B()) st.flush(); rest(b); st.setB(b); S.cur = b.id; undo = []; Object.assign(R, { on: false, f: null, info: null, s: {}, test: null, last: {}, tx: '' }); closePanels(); tree.close(); app.engine('drop').catch(() => {}); bench.unselect(); bench.mount(); bench.home(); waves.fresh('run'); code.open(0); bench.draw(); app.view(S.view); make.opened(); if (S.tab === 'build') make.draw(); st.flush(); chrome(); return check();
@@ -134,7 +134,13 @@ async function test(name) {
 }
 
 // ---- the parts to add
-const partsSheet = () => app.sheet(`<h2>Add a part</h2>${[...new Set(Object.values(PARTS).map(k => k.group))].map(h => `<h3>${h}</h3><div class="grid">${Object.entries(PARTS).filter(([, k]) => k.group === h).map(([t, k]) => `<button data-act="addpart" data-v="${t}"><svg viewBox="0 0 24 24">${k.icon}</svg>${k.name}</button>`).join('')}</div>`).join('')}`);
+const partsSheet = () => {
+  const of = chip => Object.entries(PARTS).filter(([, k]) => !!k.chip === chip), groups = l => [...new Set(l.map(([, k]) => k.group))].map(h => [h, l.filter(([, k]) => k.group === h)]), say = k => esc(`${k.name} ${k.hint || ''} ${k.group}`.toLowerCase());
+  app.sheet(`<h2>Add a part</h2><input class="find" type="search" placeholder="Search, for example shift register" aria-label="Search the parts" autocomplete="off" autocapitalize="off" spellcheck="false">
+   ${groups(of(false)).map(([h, l]) => `<section><h3>${h}</h3><div class="grid">${l.map(([t, k]) => `<button data-act="addpart" data-v="${t}" data-say="${say(k)}"><svg viewBox="0 0 24 24">${k.icon}</svg>${k.name}</button>`).join('')}</div></section>`).join('')}
+   <h3>Logic chips</h3>${groups(of(true)).map(([h, l]) => `<details><summary>${h}<small>${l.length}</small></summary>${l.map(([t, k]) => `<button class="li" data-act="addpart" data-v="${t}" data-say="${say(k)}"><span><b>${k.name}</b><small>${esc(k.hint)}</small></span></button>`).join('')}</details>`).join('')}`);
+  const find = $('.find'); find.oninput = () => { const w = find.value.toLowerCase().split(/\s+/).filter(Boolean); for (const b of $$('[data-say]')) b.hidden = !w.every(x => b.dataset.say.includes(x)); for (const s of $$('section, details')) if (s.querySelector('[data-say]')) { s.hidden = !s.querySelector('[data-say]:not([hidden])'); if (s.matches('details')) s.open = w.length > 0; } };
+};
 
 // ---- the menu
 const set = (a, n, v, now) => `<div class="li"><span><b>${n}</b></span><div class="chips tight">${v.map(([k, t]) => `<button class="chip ${k === now ? 'on' : ''}" data-act="${a}" data-v="${k}">${t}</button>`).join('')}</div></div>`;
@@ -147,11 +153,11 @@ const theme = () => { if (S.theme) document.documentElement.dataset.theme = S.th
 const redraw = () => { touch(); bench.draw(); app.rewire(); }, sel = () => bench.selected();
 const ACT = {
   tab: d => app.tab(d.t), run: () => app.run(), view: d => app.view(d.v), projects, menu, serial, problem: () => (R.on ? app.toast(R.f && R.f.speed < 0.95 ? `The phone cannot keep up with the board’s ${board().mhz} MHz: time runs slower` : `As fast as the real board, ${board().mhz} MHz`) : code.problem()), undo: back, close: () => { tester?.end(); tester = null; closeSheet(); }, parts: partsSheet, fit: bench.home,
-  addpart: d => bench.addPart(d.v), link: d => { const x = bench.curLeg(); closeSheet(); bench.connect(x, B().pins[d.v]); }, unlink: () => { const x = bench.curLeg(); closeSheet(); app.remember(); delete B().links[x.key]; app.toast('Disconnected'); redraw(); },
+  addpart: d => bench.addPart(d.v), link: d => { const x = bench.curLeg(); closeSheet(); bench.connect(x, B().pins[d.v]); }, unlink: () => { const x = bench.curLeg(); closeSheet(); app.remember(); st.unlink(x); app.toast('Disconnected'); redraw(); }, join: d => { const x = bench.curLeg(); closeSheet(); bench.connect(x, `#${d.v}`); }, tie: d => { const x = bench.curLeg(); closeSheet(); bench.connect(x, d.v); },
   newport: async d => { const x = bench.curLeg(); closeSheet(); const n = code.addPort(d.v); if (!n) return; await check(); if (B().pins[n]) bench.connect(x, B().pins[n]); },
   pin: d => bench.pinSheet(d.v), assign: d => { bench.moveSignal(d.v, d.p); bench.pinSheet(d.p); }, pick: d => bench.pickPin(d.v), setpin: d => { closeSheet(); bench.moveSignal(d.n, d.v); },
   color: d => { app.remember(); sel().color = d.v; redraw(); }, low: d => { app.remember(); sel().low = !!+d.v; redraw(); }, bus: () => bench.wireBus(sel()), wiresel: () => { const p = sel(), l = legs(p)[0]; bench.legSheet({ p, l, key: `${p.id}.${l}` }); },
-  delpart: () => { const p = sel(); app.remember(); B().parts = B().parts.filter(q => q !== p); for (const k of Object.keys(B().links)) if (k.startsWith(`${p.id}.`)) delete B().links[k]; delete B().state[p.id]; app.toast(`${st.title(p)} removed`); bench.unselect(); redraw(); },
+  delpart: () => { const p = sel(); app.remember(); for (const l of legs(p)) st.cut(`${p.id}.${l}`); B().parts = B().parts.filter(q => q !== p); delete B().state[p.id]; app.toast(`${st.title(p)} removed`); bench.unselect(); redraw(); },
   seecode: () => code.seeIn(legs(sel()).map(l => st.sigOf(sel(), l)).find(Boolean).replace(/\[.*/, '')), fix: code.fix,
   scopen: () => { const p = sel(); bench.unselect(); bench.draw(); openPanel(p); }, ...acts, ...tree.acts, board: d => { closeSheet(); if (d.v === board().id) return; bench.toBoard(S.board = d.v); openP(B()); app.toast(`On the ${board().name} now, its pins chosen anew`); },
   build: () => make.start(serve), stopbuild: make.stop, sharefs: () => send(make.name(), make.file()), savefs: () => { phone.save(make.name(), make.file()); },

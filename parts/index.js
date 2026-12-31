@@ -3,7 +3,8 @@
 // What a part says of itself, asked of all:
 //   name, group    what it is called, and the heading it is offered under        icon   its picture there (24 x 24, strokes)
 //   rows, wide     its height in rows of holes; wide: across the middle          legs   { name: [side: 'L', 'R', or '' its own, row] }
-//   dir            'out' the design drives it, 'in' it drives the design, 'any' it only listens (a probe); or each leg's: { name: … }
+//   dir            'out' the design drives it, 'in' it drives the design, 'io' both ways, 'any' it only listens (a probe); or each leg's: { name: … }
+//   label(leg)     the leg's name, where the part's own drawing has it     hint   a line on what it is, in the list
 //   svg(p, pen, state)     [what lies under the wires, the part itself] as SVG text; pen: kit.js. data-lv="id.key" on what shines with a light
 // and only where it has any: its settings, kept with the project
 //   low            [text for 1, text for 0]: offers that choice, kept as p.low    colors  true: offers a colour, kept as p.color
@@ -14,12 +15,13 @@
 // what it sees of the design, in the engine (w: engine/runner.js, wire)
 //   watch(p, w)    w.light(key, leg, low); w.pair(key, leg, low, leg, low): lit while both are; w.listen(hz => ({ edge(leg, level, cycle),
 //                  state(cycle) })): each change of its legs; w.video(hs, vs, colours); w.probe(make): an instrument (engine/scope.js)
-//   acks           true: it answers on an open wire (I²C)
+//   circuit(p)     its name in circuits/ (a chip, a sensor): Verilog with its legs as ports, put in the design's netlist, so that it answers
+//                  at once; ctl(p, state): its input _ctl; floats: what its inputs on nothing read (1, else 0); its outputs s_… come to paint
 //   paint(el, v, level, p)     each frame, on the page: v, what its state() gave when it changed; level(key), a light's, 0 to 1
 //   tone           true: its state is a sound, in Hz                              panel   its large screen (web/panels.js)
 // what a finger does to it: its state is a number, 0 at rest
 //   press(state, down, i)      the state after a finger goes down or up; at(x, y): which of its keys (i) is there, -1 none
-//   drive(p, state, w)         the state put on its legs: w.set(leg, level)       contacts(p)   or keys between legs: { ins, outs, pullUp }
+//   drive(p, state, w)         the state put on its legs: w.set(leg, level)
 //   steps(d)       a knob's turn by one: [[seconds, leg, level]…]                 stays   true: the state stays when the run stops
 //   deck(p, sig)   its buttons under the bench: [['p' press, '+' or '-' turn; label, small text]…]
 //   dot(p, wired), mini(p)     itself on the strip over the code
@@ -41,7 +43,8 @@ import vga from './vga.js';
 import buzzer from './buzzer.js';
 import servo from './servo.js';
 import scope from './scope.js';
+import { CHIPS } from './chips.js';
 
 /** By the name a project keeps: never change one. */
-export const PARTS = { led, rgb, bar, strip, matrix, button, switch: slide, dip, keypad, encoder, seg7, seg4, lcd, oled, vga, buzzer, servo, scope };
+export const PARTS = { led, rgb, bar, strip, matrix, button, switch: slide, dip, keypad, encoder, seg7, seg4, lcd, oled, vga, buzzer, servo, scope, ...CHIPS };
 export const legDir = (type, leg) => { const d = PARTS[type].dir; return typeof d === 'string' ? d : d[leg]; };

@@ -17,7 +17,7 @@ export function board(b) {
   const list = b.onboard.map(o => ({ dir: DIR[o.is] || 'in', ...o })), of = is => list.filter(o => o.is === is);
   const header = b.headers.flatMap(h => h.pins.split(',').map((g, i) => { const power = POWER.test(g); return { id: power ? `${h.name}-${i + 1}` : g, g, h: h.name, n: i + 1, power, at: [h.at[0] + i * h.step[0], h.at[1] + i * h.step[1]] }; }));
   const onboard = Object.fromEntries(list.map(o => [o.pin, o])), key = k => (o, i) => Object.assign(o, { key: `${k}${i}` });
-  return { ...b, mhz: b.hz / 1e6, header, onboard, leds: of('led').map(key('led')), buttons: of('button').map((o, i) => key('s')(o, i + 1)), clock: of('clock')[0], tx: of('tx')[0], rx: of('rx')[0], colour: of('colour')[0],
+  return { ...b, mhz: b.hz / 1e6, header, onboard, leds: of('led').map(key('led')), buttons: of('button').map((o, i) => key('s')(o, i + 1)), clock: of('clock')[0], clocks: of('clock'), tx: of('tx')[0], rx: of('rx')[0], colour: of('colour')[0],
     /** The headers' pins free for the bench (those of the board's own LEDs are not). */
     free: header.filter(p => !p.power && !onboard[p.id]).map(p => p.id) };
 }
