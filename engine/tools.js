@@ -4,11 +4,12 @@ import { runFlow } from '../../Silinx/packages/silinx-fpga/src/open-flow-core.js
 import { flowFrontEnd } from '../../Silinx/core/synth-front.js';
 import { backendOf, bitDbXc7, dbFileNames, dbFilesFrom, ecp5Io, gowinIo, ice40Io, loadDevice, machxo2Io, makeBitDb, nexusIo, nextpnrIo, xc7DbAs, xc7DbPart } from '../../Silinx/packages/silinx-fpga/src/index.js';
 import { boardOf } from '../boards/index.js';
+import { carryIns } from './carry.js';
 import { sources } from '../languages/index.js';
 
 /** How a family's place and route is run, by the folder of its tools (families.js, `tools`); Silinx's flow asks for it by a name of its own. */
 const RUN = {
-  gowin: (load, tar) => gowinIo(load, tar), ice40: ice40Io, ecp5: ecp5Io, machxo2: machxo2Io, nexus: nexusIo,
+  gowin: (load, tar) => { const io = gowinIo(load, tar); return { ...io, pack: (routed, ...more) => io.pack(carryIns(routed), ...more) }; }, ice40: ice40Io, ecp5: ecp5Io, machxo2: machxo2Io, nexus: nexusIo,
   spartan3e: load => nextpnrIo(load), xc7: load => nextpnrIo(load, 'runNextpnrHimbaechelXilinx'),
 };
 const json = async (f, need = true) => { const r = await fetch(at(f)); if (!r.ok) { if (need) throw new Error(`${f} is not in the app`); return null; } return new Response(f.endsWith('.gz') ? r.body.pipeThrough(new DecompressionStream('gzip')) : r.body).json(); };
