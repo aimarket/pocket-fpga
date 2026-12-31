@@ -22,6 +22,8 @@ It stands in `tests/extend/` and passes the tests there, to prove that the app c
 - [x] Voltages on the bench: an ADC, a DAC, a comparator, an RC filter, a function generator, a voltmeter
 - [x] A stepper motor, an SD card, a PS/2 keyboard, a clock source, a logic probe
 - [x] 201 logic chips of the 74 and 4000 series, wired to each other or to the board
+- [x] Import: a zip from GitHub with its folders, its board and its pins; memories filled from files (`$readmemh`)
+- [x] Export: a zip that Silinx opens, on its website too
 
 ## Later: real work
 

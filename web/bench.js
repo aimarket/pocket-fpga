@@ -52,6 +52,13 @@ function own(p) {
 }
 let sel = null, drag = null;
 export const selected = () => sel, unselect = () => { sel = null; };
+/** What a red ring is, said once: over the first part with no wire at all (a leg left free on purpose, as a display's point, is not one), while nothing
+ *  else goes on. A tap on it is a tap on the ring. */
+let tip = null; function hint(wired) {
+  const x = !R.on && !sel && !drag && legsAll().find(o => !PARTS[o.p.type].chip && !probes(o) && !Object.keys(PARTS[o.p.type].legs).some(l => wired[`${o.p.id}.${l}`])); tip = null; if (!x) return '';
+  const [a, b] = legXY(x.p, x.l), w = 170, l = Math.min(384 - w, Math.max(6, a - w / 2)), t = b - 44; tip = { leg: x, xy: [a, b], in: (u, v) => u >= l && u <= l + w && v >= t && v <= t + 26 };
+  return `<g class="tip"><path d="M${a - 6} ${t + 25}h12l-6 7z"/><rect x="${l}" y="${t}" width="${w}" height="26" rx="8"/><text x="${l + w / 2}" y="${t + 18}" text-anchor="middle">Not wired, tap to connect</text></g>`;
+}
 /** The picture made again: after every change of the bench. */
 export function draw() {
   $('#bench').classList.toggle('wiring', !!(drag?.leg || drag?.pin));
@@ -59,7 +66,7 @@ export function draw() {
   $('#gres').innerHTML = ps.map(p => p[0]).join('');
   $('#gparts').innerHTML = B.parts.map((p, i) => `<g data-part="${p.id}" ${drag?.move === p ? 'opacity=".6"' : ''}>${ps[i][1]}</g>`).join('') + (sel ? (([x, y, w, h]) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="10" stroke="#1b63b3" stroke-width="3" stroke-dasharray="7 5"/>`)(boxOf(sel)) : '');
   $('#gwires').innerHTML = ws.map(w => `<g opacity="${q ? 0.35 : sel && sel !== w.p ? 0.25 : 1}"><path class="case" d="${w.d}"/><path class="wire" d="${w.d}" stroke="${w.c}"/></g>`).join('');
-  $('#glegs').innerHTML = legsAll().map(x => { const [a, b] = legXY(x.p, x.l), w = wired[x.key]; return w ? `<circle cx="${a}" cy="${b}" r="5" fill="${w.c}" stroke="#0008" stroke-width="1.4"/>` : probes(x) ? `<circle class="probe" cx="${a}" cy="${b}" r="7" stroke="${PARTS[x.p.type].wire(x.p, x.l)}" ${B.links[x.key] ? `style="fill:${PARTS[x.p.type].wire(x.p, x.l)}"` : ''}/>` : `<circle class="${!PARTS[x.p.type].chip ? 'loose' : x.p === sel ? 'loose calm' : 'idle'}" cx="${a}" cy="${b}" r="${PARTS[x.p.type].chip ? 6 : 8.5}"/>`; }).join('') + (drag?.leg ? legsAll().filter(x => x.p !== drag.leg.p && joins(drag.leg, x)).map(x => { const [a, b] = legXY(x.p, x.l); return `<circle class="tgt leg" cx="${a}" cy="${b}" r="8"/>`; }).join('') : '') + (sel && !PARTS[sel.type].label && Object.keys(PARTS[sel.type].legs).length > 1 ? Object.keys(PARTS[sel.type].legs).map(l => { const [a, b] = legXY(sel, l), s = PARTS[sel.type].legs[l][0] || sel.side; return `<text x="${a + (s === 'L' ? 11 : -11)}" y="${b + 5}" font-size="12.5" text-anchor="${s === 'L' ? 'start' : 'end'}" class="tag">${l}</text>`; }).join('') : '');
+  $('#glegs').innerHTML = legsAll().map(x => { const [a, b] = legXY(x.p, x.l), w = wired[x.key]; return w ? `<circle cx="${a}" cy="${b}" r="5" fill="${w.c}" stroke="#0008" stroke-width="1.4"/>` : probes(x) ? `<circle class="probe" cx="${a}" cy="${b}" r="7" stroke="${PARTS[x.p.type].wire(x.p, x.l)}" ${B.links[x.key] ? `style="fill:${PARTS[x.p.type].wire(x.p, x.l)}"` : ''}/>` : `<circle class="${!PARTS[x.p.type].chip ? 'loose' : x.p === sel ? 'loose calm' : 'idle'}" cx="${a}" cy="${b}" r="${PARTS[x.p.type].chip ? 6 : 8.5}"/>`; }).join('') + (drag?.leg ? legsAll().filter(x => x.p !== drag.leg.p && joins(drag.leg, x)).map(x => { const [a, b] = legXY(x.p, x.l); return `<circle class="tgt leg" cx="${a}" cy="${b}" r="8"/>`; }).join('') : '') + (sel && !PARTS[sel.type].label && Object.keys(PARTS[sel.type].legs).length > 1 ? Object.keys(PARTS[sel.type].legs).map(l => { const [a, b] = legXY(sel, l), s = PARTS[sel.type].legs[l][0] || sel.side; return `<text x="${a + (s === 'L' ? 11 : -11)}" y="${b + 5}" font-size="12.5" text-anchor="${s === 'L' ? 'start' : 'end'}" class="tag">${l}</text>`; }).join('') : '') + hint(wired);
   $('#gpins').innerHTML = on.header.map(p => { const [x, y] = XY[p.id], w = ws.find(z => B.links[z.key] === p.id); return drag?.leg && takes(drag.leg, p.id) ? `<circle class="tgt" cx="${x}" cy="${y}" r="7.4"/>` : w ? `<circle cx="${x}" cy="${y}" r="5" fill="${w.c}" stroke="#0008" stroke-width="1.4"/>` : ''; }).join('');
   keysUp(); selbar(); deck(); collect(); paintPanels(); if (S.view === 'pins') pinlist();
 }
@@ -106,7 +113,7 @@ export function turn(p, d) { p.turn = (p.turn || 0) + d; buzz(6); app.turn(p.id,
 cv.addEventListener('pointerdown', e => {
   cancelAnimationFrame(glide); cv.setPointerCapture(e.pointerId); const [sx, sy] = at(e), [x, y] = toW(sx, sy); pts.set(e.pointerId, [sx, sy]);
   if (pts.size === 2 && !drag?.hold) { const [a, b] = [...pts.values()]; endDrag(true); g0 = { d: Math.hypot(a[0] - b[0], a[1] - b[1]), k: V.k, w: toW((a[0] + b[0]) / 2, (a[1] + b[1]) / 2) }; return; }
-  const leg = near(legHits(() => true), x, y, 24), keys = Object.entries(KEYS).map(([key, o]) => ({ key, ...o })), board = near([...pinHits(() => true), ...keys], x, y, 18), pin = board?.pin && board, ob = board?.key, part = (!board && !leg && on.parts.find(p => p.at && Math.hypot(x - onto(p.at)[0], y - onto(p.at)[1]) < Math.max(14, (p.w || 40) * BS / 2))) || partAt(x, y);
+  const leg = (tip?.in(x, y) && tip) || near(legHits(() => true), x, y, 24), keys = Object.entries(KEYS).map(([key, o]) => ({ key, ...o })), board = leg === tip && tip ? null : near([...pinHits(() => true), ...keys], x, y, 18), pin = board?.pin && board, ob = board?.key, part = (!board && !leg && on.parts.find(p => p.at && Math.hypot(x - onto(p.at)[0], y - onto(p.at)[1]) < Math.max(14, (p.w || 40) * BS / 2))) || partAt(x, y);
   drag = { sx, sy, vx: V.x, vy: V.y, t: e.timeStamp, a: ob ? null : leg || pin || null, part, ob, hist: [] };
   if (R.on && !leg && part && !sel) {
     const k = PARTS[part.type]; if (k.steps && !k.panel) { drag.knob = part; drag.ky = sy; } else if (k.dial) { drag.dial = part; drag.from = st(part)[0]; } else if (k.press) { const i = k.at?.(x, y - rowY(part.row)) ?? 0; if (i >= 0) { drag.hold = part; drag.i = i; press(part, true, i); } }
@@ -215,7 +222,7 @@ export function moveSignal(n, pin) {
 
 /** The project on another board: its signals on that one's pins by their names, its wires after them. */
 export function toBoard(id) {
-  const { hz } = board(), all = Object.entries(B.links), by = all.filter(([, v]) => !/^[#=]/.test(v)).map(([k, pin]) => [k, portAt(pin)]); if (id === FIRST) delete B.board; else B.board = id; B.pins = assign(B.ports, {}, boardOf(id), new Set(by.map(([, n]) => n).filter(n => n && n !== clock()))); B.links = Object.fromEntries(all.filter(([, v]) => /^[#=]/.test(v)));
+  const { hz } = board(), all = Object.entries(B.links), by = all.filter(([, v]) => !/^[#=]/.test(v)).map(([k, pin]) => [k, portAt(pin)]); delete B.given; if (id === FIRST) delete B.board; else B.board = id; B.pins = assign(B.ports, {}, boardOf(id), new Set(by.map(([, n]) => n).filter(n => n && n !== clock()))); B.links = Object.fromEntries(all.filter(([, v]) => /^[#=]/.test(v)));
   // (a clock's rate said in the code, as the examples do, follows the board)
   const said = `${hz}`.replace(/\B(?=(\d{3})+$)/g, '_'), now = `${boardOf(id).hz}`.replace(/\B(?=(\d{3})+$)/g, '_'); for (const f of B.files) f.text = f.text.replace(new RegExp(`(\\b(?:HZ|CLK_HZ|CLK_FREQ)\\s*=\\s*)(${said}|${hz})\\b`, 'g'), `$1${now}`).replace(`// ${hz / 1e6} MHz`, `// ${boardOf(id).mhz} MHz`);
   for (const [k, n] of by) if (n && (onBench(B.pins[n]) || probes(legsAll().find(x => x.key === k)))) B.links[k] = B.pins[n];

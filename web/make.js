@@ -1,10 +1,10 @@
 // The Build screen: the design made into the file its board loads, by the tools of its chip's family (engine/tools.js), in a worker of its own; the last one of each project kept.
 import { $, B, S, allBits, app, board, buzz, dropBuild, esc, keepBuild, phone, pinOf, readBuild } from './state.js';
 import { boardOf } from '../boards/index.js';
-import { langOf } from '../languages/index.js';
+import { isData, langOf } from '../languages/index.js';
 import { PARTS } from '../parts/index.js';
 import { activeLow } from '../engine/ports.js';
-const STEPS = [/^$/, /STEP synth/, /STEP par/, /STEP bitgen/], ext = (b = B) => boardOf(b.board).family.ext, said = () => [`Check the ${[...new Set(design().map(f => langOf(f.name).name))].join(' and ')}`, 'Synthesize', 'Place and route', `Write the .${ext()} file`];
+const STEPS = [/^$/, /STEP synth/, /STEP par/, /STEP bitgen/], ext = (b = B) => boardOf(b.board).family.ext, said = () => [`Check the ${[...new Set(design().filter(f => !isData(f.name)).map(f => langOf(f.name).name))].join(' and ')}`, 'Synthesize', 'Place and route', `Write the .${ext()} file`];
 let on = null, last = null, of = null;   // on: { b: its project, step, w: its worker, t0, log }; last: the open project's last build
 const slug = n => n.toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '') || 'design';
 export const name = (b = B) => `${slug(b.name)}.${ext(b)}`;
@@ -18,7 +18,7 @@ const pct = u => (u.total ? Math.max(u.used ? 1 : 0, Math.round(u.used / u.total
 const secs = ms => (ms < 60000 ? `${Math.round(ms / 1000)} s` : `${Math.floor(ms / 60000)} min ${Math.round(ms % 60000 / 1000)} s`);
 export function draw() {
   const busy = on, mine = on?.b.id === B.id, d = !mine && last, old = d && d.sig !== sig(), el = $('#build'), { mhz, loader, family: { counts }, name: bn } = board();
-  const { slow } = board().family, no = board().no; if (no) { el.innerHTML = `<h2>Bench only</h2><p>The ${esc(bn)} runs here on the bench, but this app makes no file for it. ${esc(no)}</p><p>To build it on a computer, share the code and the pin list there.</p><button class="big" data-act="sharev">Share the code</button><button class="big soft" data-act="sharecst">Share the pin list</button>`; return; }
+  const { slow } = board().family, no = board().no; if (no) { el.innerHTML = `<h2>Runs here, can’t build its file</h2><p>The ${esc(bn)} works on the bench, but this app cannot make the file the real one loads. ${esc(no)}</p><p>To build it on a computer, share the code and the pin list there.</p><button class="big" data-act="sharev">Share the code</button><button class="big soft" data-act="sharecst">Share the pin list</button>`; return; }
   const steps = i0 => said().map((n, i) => `<div class="step ${i < i0 ? 'ok' : i === i0 ? 'now' : ''}"><i></i>${n}</div>`).join('');
   if (mine) { el.innerHTML = `<h2>Building</h2><p>Look around meanwhile, but keep the app open.</p>${steps(on.step)}<p id="bsec"></p><button class="big soft" data-act="stopbuild">Stop</button>`; seconds(); return; }
   if (d?.error) { el.innerHTML = `<h2>The build stopped</h2><p>${esc(d.error.split('\n')[0])}</p>${d.error.includes('\n') ? `<pre>${esc(d.error.split('\n').slice(1, 12).join('\n'))}</pre>` : ''}<button class="big" data-act="build" ${busy ? 'disabled' : ''}>Build again</button>`; return; }

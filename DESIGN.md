@@ -64,6 +64,24 @@ Asked: a change of board was hidden in the menu; put it in the drop-down at the 
 - **The board is the open project's**, and what is started next is on it. A change moves the open project, said where one picks; as wires can go
   with it (a board with fewer pins), Undo takes it back whole.
 
+## Projects in and out (31 December 2026)
+
+Asked: import a project found online with the button there is; an export someone can go on with on Silinx's website; and ask when a board is picked.
+
+- One button, Import, for all: a zip, loose files, a project of this app. What it is, it finds out; only what it cannot tell is asked (which design of
+  several, which board), and a sheet at the end says what came in, whose pins it has, and what is missing or left out. `web/import.js` decides and
+  knows nothing of the page; it is tested on every board's own pin file.
+- The board: named in the pin file's name, the paths or the README, or told by the clock's pin. Sure only when well ahead of the next one, else asked.
+- The pins of the file are kept with the project (`given`) for signals the code gets later, until it moves to another board.
+- A file that a memory is filled from has no meaning to the tools here, which open no files: `fill` in `languages/verilog.js` writes its words into the
+  code, on the same line, when it is run or built. The code one sees stays as it was.
+- A module the chosen design uses and only one other folder has comes along; if two have it, it is said to be missing.
+- A pin file or a memory's file alone joins the open project.
+- Export is Silinx's own kind of project, in its first version, which every Silinx reads; checked on its website with 16.1.0. The breadboard's
+  parts do not go: Silinx's bench is another.
+- A board picked asks what for: the open project moves, or something new starts there. The picker has the boards by maker, those with a file first.
+- Android hands over files by "Open with" and "Share"; the page fetches them from the app (`in/0`), and only another app's own content is taken.
+
 ## Other decisions
 Name and look as the mockup; app id `io.pocketfpga.bench`; Android 10 or later; signed with a key made for it and kept
 outside git; AGPL-3.0 as Silinx.

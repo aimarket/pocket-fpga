@@ -7,10 +7,12 @@ import * as make from './make.js';
 import { acts, closePanels, got, openPanel, paintPanels } from './panels.js';
 import * as tree from './tree.js';
 import { base, tidy } from './paths.js';
+import * as bring from './bring.js';
+import { forSilinx, zipName } from './export.js';
 import { dark, paint } from './parts.js';
 import { SAMPLES, benchOf, ideas, ported } from './samples.js';
 import { BOARDS, FIRST, boardOf } from '../boards/index.js';
-import { LANGUAGES, known, langOf } from '../languages/index.js';
+import { LANGUAGES, names } from '../languages/index.js';
 import { PARTS } from '../parts/index.js';
 const { $, $$, B: _, R, S, app, board, buzz, esc, phone, touch } = st, B = () => st.B, legs = p => Object.keys(PARTS[p.type].legs);
 
@@ -32,7 +34,7 @@ const errors = () => (B().diags || []).filter(d => d.severity === 'error');
 let ct = 0, seq = 0;
 async function check() {
   clearTimeout(ct); ct = 0; const b = B(), n = ++seq; let r; try { r = await checker.ask('check', { files: b.files, prefer: b.prefer }); } catch (e) { r = { diags: [{ file: b.files[0].name, line: 1, severity: 'error', message: e.message }], ports: [], benches: [] }; }
-  if (n !== seq || b !== B()) return; b.diags = r.diags; b.benches = r.benches; b.tops = r.tops; let moved = false;
+  if (n !== seq || b !== B()) return; b.diags = r.diags; b.benches = r.benches; b.tops = r.tops?.map(({ name, file }) => ({ name, file })); let moved = false;
   if (!errors().length && r.top) { b.top = r.top; moved = rename(b, r.ports) || moved; moved = st.setPorts(r.ports) || moved; if (b.wires) { for (const [k, bit] of Object.entries(b.wires)) if (/^[#=]/.test(bit)) b.links[k] = bit; else if (b.pins[bit]) b.links[k] = b.pins[bit]; delete b.wires; moved = true; } } else if (!errors().length) { b.top = null; }
   if (moved) { touch(); bench.draw(); } code.diagnosed(); chrome(); fresh();
 }
@@ -112,11 +114,12 @@ function openP(b) {
   if (R.on) stop(); if (B()) st.flush(); rest(b); st.setB(b); S.cur = b.id; S.board = board().id; undo = []; Object.assign(R, { on: false, f: null, info: null, s: {}, vga: null, test: null, last: {}, tx: '' }); closePanels(); tree.close(); app.engine('drop').catch(() => {}); bench.unselect(); bench.mount(); bench.home(); waves.fresh('run'); code.open(0); bench.draw(); app.view(S.view); make.opened(); if (S.tab === 'build') make.draw(); st.flush(); chrome(); return check();
 }
 const ago = t => { const m = (Date.now() - t) / 60000; return m < 2 ? 'just now' : m < 60 ? `${Math.round(m)} min ago` : m < 1440 ? `${Math.round(m / 60)} h ago` : `${Math.round(m / 1440)} days ago`; };
+const examples = on => `<div class="two2">${ideas(on).filter(([k]) => k !== 'blank').map(([k, s]) => `<button data-act="new" data-v="${k}" data-b="${on.id}"><b>${s.name}</b><small>${s.hint}</small></button>`).join('')}</div>`;
 function projects() {
   st.flush(); const on = board();
   app.sheet(`<button class="bd" data-act="boards"><img src="${on.id}.svg" alt=""><span><small>Board</small><b>${esc(on.name)}</b><small>${about(on)}</small></span><em>Change</em></button>
-   <h2>My projects</h2>${st.list().map(b => `<div class="li"><button class="grow" data-act="open" data-v="${b.id}"><b>${esc(b.name)}</b><small>${esc(boardOf(b.board).name)}, ${b.id === B().id ? 'open now' : ago(b.at)}</small></button><button class="use" data-act="more" data-v="${b.id}" aria-label="More for ${esc(b.name)}">More</button></div>`).join('')}<div class="btns"><button data-act="new" data-v="blank">New project</button><button data-act="import">Open a file</button></div>
-   <h2>Example projects</h2><p>Ready to run on the ${esc(on.name)}. Tap one: your own copy opens, to change as you like.</p><div class="two2">${ideas(on).filter(([k]) => k !== 'blank').map(([k, s]) => `<button data-act="new" data-v="${k}"><b>${s.name}</b><small>${s.hint}</small></button>`).join('')}</div>`);
+   <h2>My projects</h2>${st.list().map(b => `<div class="li"><button class="grow" data-act="open" data-v="${b.id}"><b>${esc(b.name)}</b><small>${esc(boardOf(b.board).name)}, ${b.id === B().id ? 'open now' : ago(b.at)}</small></button><button class="use" data-act="more" data-v="${b.id}" aria-label="More for ${esc(b.name)}">More</button></div>`).join('')}<div class="btns"><button data-act="new" data-v="blank">New project</button><button data-act="import">Import</button></div><p class="note">Saved on this phone as you go. Import takes a zip from GitHub, ${names} files, or a project shared from this app.</p>
+   <h2>Example projects</h2><p>Ready to run on the ${esc(on.name)}. Tap one: your own copy opens, to change as you like.</p>${examples(on)}`);
 }
 const bye = id => { st.erase(id); make.forget(id); };
 function more(id) { const b = st.read(id); app.sheet(`<h2>${esc(b.name)}</h2>${[['rename', 'Rename'], ['dup', 'Make a copy'], ['shareproj', 'Share the project'], ['del', 'Delete']].map(([a, n]) => `<button class="li ${a === 'del' ? 'red' : ''}" data-act="${a}" data-v="${id}"><span><b>${n}</b></span></button>`).join('')}`); }
@@ -128,10 +131,7 @@ document.addEventListener('submit', e => { e.preventDefault(); if (e.target.id =
 const forPhone = t => { if (typeof t === 'string') return [t, false]; let s = ''; for (let i = 0; i < t.length; i += 8192) s += String.fromCharCode(...t.subarray(i, i + 8192)); return [btoa(s), true]; };
 function send(name, t, mime = 'text/plain') { if (phone) { phone.share(name, mime, ...forPhone(t)); return; } const f = new File([t], name, { type: mime }); if (navigator.canShare?.({ files: [f] })) navigator.share({ files: [f] }).catch(() => {}); else { const a = document.createElement('a'); a.href = URL.createObjectURL(f); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 9e3); } }
 const pack = b => { const { id, at, diags, benches, tops, state, ...x } = b; return JSON.stringify({ app: 'pocket-fpga', ...x }, null, 1); }, slug = n => n.toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '') || 'design';
-$('#pickfile').addEventListener('change', async e => {
-  const fs = [...e.target.files]; e.target.value = ''; if (!fs.length) return; closeSheet();
-  try { const got = await Promise.all(fs.map(async f => { if (f.size > 2e6) throw new Error(`${f.name} is too large`); return { name: f.name, text: await f.text() }; })), p = got.find(f => /^\s*\{/.test(f.text)); let b; if (p) { let x; try { x = JSON.parse(p.text); } catch { throw new Error(`${p.name} cannot be read`); } b = clean(x); } else { const v = got.map(f => ({ ...f, l: LANGUAGES.find(l => l.reads.test(f.text)) })).filter(f => f.l).map(({ l, name, text }) => ({ name: known(name) ? name : `${name.replace(/\.\w+$/, '')}${l.ext}`, text })); if (!v.length) throw new Error(`Pick ${LANGUAGES.map(l => l.name).join(' or ')} files, or a project shared from this app`); b = { ...blank(), name: free(v[0].name.replace(/\.\w+$/, '')), files: v }; } await openP(b); app.toast(`${b.name} is open`); } catch (x) { app.toast(x.message); }
-});
+$('#pickfile').addEventListener('change', e => { const l = [...e.target.files]; e.target.value = ''; if (l.length) bring.take(l); });
 
 // ---- the serial terminal, the test benches
 function term() { const o = $('#termo'); if (o) { const end = o.scrollHeight - o.scrollTop - o.clientHeight < 40; o.textContent = R.tx; if (end) o.scrollTop = o.scrollHeight; } }
@@ -153,16 +153,24 @@ const partsSheet = () => {
 };
 
 // ---- the boards
-const about = b => `${esc(b.maker)}, ${b.mhz} MHz${b.no ? '. Bench only' : ''}`;
+const about = b => `${esc(b.maker)}, ${b.mhz} MHz${b.no ? `. ${NOFILE}` : ''}`, NOFILE = 'Runs here, can’t build its file';
+/** Boards to tap, each with its picture. */
+const cards = (l, act) => l.map(b => `<button data-act="${act}" data-v="${b.id}" class="${b.id === board().id ? 'on' : ''}" data-say="${esc(`${b.name} ${b.maker} ${b.chip.device} ${b.family.id}`.toLowerCase())}"><span class="pic"><img loading="lazy" src="${b.id}.svg" alt=""></span><b>${esc(b.name)}</b><small>${about(b)}</small></button>`).join('');
 const boards = () => {
-  app.sheet(`<h2>Change the board</h2><p>${esc(B().name)} moves to the one you pick: its code stays, its signals get that board’s pins by their names. Undo, on the bench, takes it back.</p><input class="find" type="search" placeholder="Search, for example Basys" aria-label="Search the boards" autocomplete="off" autocapitalize="off" spellcheck="false">
-   <div class="boards">${Object.values(BOARDS).map(b => `<button data-act="board" data-v="${b.id}" class="${b.id === board().id ? 'on' : ''}" data-say="${esc(`${b.name} ${b.maker} ${b.chip.device} ${b.family.id}`.toLowerCase())}"><span class="pic"><img loading="lazy" src="${b.id}.svg" alt=""></span><b>${esc(b.name)}</b><small>${about(b)}</small></button>`).join('')}</div>`); search();
+  // (by maker; those with a board or two of theirs together at the end; those whose file can be built first)
+  const all = Object.values(BOARDS).sort((a, b) => !!a.no - !!b.no), of = b => (/Digilent/.test(b.maker) ? 'Digilent' : b.maker), many = m => all.filter(b => of(b) === m).length > 2, kinds = [...new Set(all.map(of))].filter(many).map(m => [m, all.filter(b => of(b) === m)]), rest = all.filter(b => !many(of(b)));
+  app.sheet(`<h2>Pick a board</h2><p>Next you choose: move ${esc(B().name)} to it, or start something new on it.</p><input class="find" type="search" placeholder="Search, for example Basys" aria-label="Search the boards" autocomplete="off" autocapitalize="off" spellcheck="false">
+   ${[...kinds, ...(rest.length ? [[kinds.length ? 'Other makers' : 'Boards', rest]] : [])].map(([m, l]) => `<div class="kind"><h3>${esc(m)}</h3><div class="boards">${cards(l, 'board')}</div></div>`).join('')}`); search();
 };
+/** A board was picked: what for. */
+const picked = on => app.sheet(`<h2>${esc(on.name)}</h2>${on.no ? `<p>${NOFILE}.</p>` : ''}<button class="li" data-act="toboard" data-v="${on.id}"><span><b>Move ${esc(B().name)} to it</b><small>Its code stays, its signals get this board’s pins. Undo, on the bench, takes it back.</small></span></button><button class="li" data-act="new" data-v="blank" data-b="${on.id}"><span><b>New project on it</b><small>${esc(B().name)} stays on the ${esc(board().name)}</small></span></button>
+   <h3>Or an example on it</h3>${examples(on)}`);
 function search() { const find = $('.find'); find.oninput = () => { const w = find.value.toLowerCase().split(/\s+/).filter(Boolean); for (const b of $$('[data-say]')) b.hidden = !w.every(x => b.dataset.say.includes(x)); for (const s of $$('.kind, details')) if (s.querySelector('[data-say]')) { s.hidden = !s.querySelector('[data-say]:not([hidden])'); if (s.matches('details')) s.open = w.length > 0; } }; }
 
 // ---- the menu
+const zipped = async () => { await check(); return forSilinx(B(), board(), make.constraints()); };
 const set = (a, n, v, now) => `<div class="li"><span><b>${n}</b></span><div class="chips tight">${v.map(([k, t]) => `<button class="chip ${k === now ? 'on' : ''}" data-act="${a}" data-v="${k}">${t}</button>`).join('')}</div></div>`;
-const menu = () => app.sheet(`<h2>Menu</h2>${board().tx && board().rx ? `<button class="li" data-act="serial"><span><b>Serial terminal</b><small>Pins ${board().tx.pin} and ${board().rx.pin}</small></span></button>` : ''}<button class="li" data-act="shareproj" data-v="${B().id}"><span><b>Share this project</b><small>Opens again in this app</small></span></button><button class="li" data-act="sharev"><span><b>Share the ${code.lang().name}</b><small>${esc(code.file().name)}</small></span></button><button class="li" data-act="sharecst"><span><b>Share the pin list</b><small>The .${board().family.pinsExt} file for ${board().family.pinsFor}</small></span></button>
+const menu = () => app.sheet(`<h2>Menu</h2>${board().tx && board().rx ? `<button class="li" data-act="serial"><span><b>Serial terminal</b><small>Pins ${board().tx.pin} and ${board().rx.pin}</small></span></button>` : ''}<button class="li" data-act="shareproj" data-v="${B().id}"><span><b>Share this project</b><small>Opens again in this app</small></span></button><button class="li" data-act="export"><span><b>Export for Silinx</b><small>A zip for its website or program</small></span></button><button class="li" data-act="sharev"><span><b>Share the ${code.lang().name}</b><small>${esc(code.file().name)}</small></span></button><button class="li" data-act="sharecst"><span><b>Share the pin list</b><small>The .${board().family.pinsExt} file for ${board().family.pinsFor}</small></span></button>
   ${set('sound', 'Sound', [['1', 'On'], ['', 'Off']], S.sound ? '1' : '')}${set('theme', 'Colours', [['', 'Phone’s'], ['light', 'Light'], ['dark', 'Dark']], S.theme || '')}${set('kbd', 'Keys', [['own', code.lang().name], ['sys', 'Phone’s']], S.keys)}
   <button class="li" data-act="about"><span><b>About and licences</b><small>Version ${VERSION}, built ${BUILT}</small></span></button>`);
 const theme = () => { if (S.theme) document.documentElement.dataset.theme = S.theme; else delete document.documentElement.dataset.theme; phone?.bars(S.theme ? S.theme === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches); waves.repaint(); };
@@ -177,13 +185,15 @@ const ACT = {
   color: d => { app.remember(); sel().color = d.v; redraw(); }, low: d => { app.remember(); sel().low = !!+d.v; redraw(); }, bus: () => bench.wireBus(sel()), wiresel: () => { const p = sel(), l = legs(p)[0]; bench.legSheet({ p, l, key: `${p.id}.${l}` }); },
   delpart: () => { const p = sel(); app.remember(); for (const l of legs(p)) st.cut(`${p.id}.${l}`); B().parts = B().parts.filter(q => q !== p); delete B().state[p.id]; app.toast(`${st.title(p)} removed`); bench.unselect(); redraw(); },
   seecode: () => code.seeIn(legs(sel()).map(l => st.sigOf(sel(), l)).find(Boolean).replace(/\[.*/, '')), fix: code.fix,
-  scopen: () => { const p = sel(); bench.unselect(); bench.draw(); openPanel(p); }, ...acts, ...tree.acts, boards, board: d => { closeSheet(); if (d.v === board().id) return; app.remember(); bench.toBoard(d.v); remount(); app.toast(`${B().name} is on the ${board().name} now`); },
+  scopen: () => { const p = sel(); bench.unselect(); bench.draw(); openPanel(p); }, ...acts, ...tree.acts, ...bring.acts, boards, board: d => { if (d.v === board().id) { closeSheet(); app.toast(`${B().name} is on it already`); } else picked(BOARDS[d.v]); }, toboard: d => { closeSheet(); app.remember(); bench.toBoard(d.v); remount(); app.toast(`${B().name} is on the ${board().name} now`); },
   build: () => make.start(serve), stopbuild: make.stop, sharefs: () => send(make.name(), make.file(), typeof make.file() === 'string' ? undefined : 'application/octet-stream'), savefs: () => { phone.save(make.name(), ...forPhone(make.file())); },
   wprev: () => waves.jump(-1), wnext: () => waves.jump(1), win: () => waves.zoom(0.4), wout: () => waves.zoom(2.5), wall: waves.all, wtick: waves.tick, wlive: waves.followLive, signals: waves.signals, signal: d => waves.toggle(d.v), testwaves: () => { closeSheet(); app.tab('waves'); },
   totop: d => { closeSheet(); B().prefer = d.v; touch(); check().then(() => app.toast(`${B().top} is on the board`)); },
-  open: d => { closeSheet(); if (d.v !== B().id) openP(st.read(d.v)); }, more: d => more(d.v), new: d => { closeSheet(); openP(ofSample(d.v)); }, import: () => $('#pickfile').click(),
+  open: d => { closeSheet(); if (d.v !== B().id) openP(st.read(d.v)); }, more: d => more(d.v), new: d => { closeSheet(); if (d.b) S.board = d.b; openP(ofSample(d.v)); }, import: () => $('#pickfile').click(),
   rename: d => ask('Rename', st.read(d.v).name, 'Rename', n => { const b = d.v === B().id ? B() : st.read(d.v); b.name = n.slice(0, 60); st.write(b); chrome(); projects(); }), dup: d => { const b = st.read(d.v); closeSheet(); openP({ ...b, id: uid(), at: Date.now(), name: free(b.name) }); }, shareproj: d => { st.flush(); const b = st.read(d.v); send(`${slug(b.name)}.fpga.json`, pack(b), 'application/json'); },
   del: d => { const b = st.read(d.v); app.sheet(`<h2>Delete ${esc(b.name)}?</h2><p>Its code and its bench are gone for good.</p><button class="big danger" data-act="delyes" data-v="${d.v}">Delete</button><button class="big soft" data-act="projects">Keep it</button>`); }, delyes: d => { closeSheet(); if (d.v === B().id) { const o = st.list().find(b => b.id !== d.v); st.setB(null); bye(d.v); openP(o || ofSample('knight')); } else bye(d.v); app.toast('Deleted'); },
+  export: () => app.sheet(`<h2>Export for Silinx</h2><p>A zip with the code, the board and its pins. At <code>pmnmalo.github.io/Silinx</code>, or in Silinx on a computer, press Import Project and pick it.</p><p>The parts on the breadboard stay here: Silinx has a bench of its own. The files in the zip are plain ${names} and a .${board().family.pinsExt} pin file, so other programs read them too.</p>${phone ? '<button class="big" data-act="savezip">Save to Downloads</button>' : ''}<button class="big ${phone ? 'soft' : ''}" data-act="sharezip">Share the zip</button>`),
+  sharezip: async () => send(zipName(B().name), await zipped(), 'application/zip'), savezip: async () => { phone.save(zipName(B().name), ...forPhone(await zipped())); closeSheet(); },
   sharev: d => { const f = B().files[d.v] || code.file(); send(base(f.name), f.text); }, sharecst: () => send(`${slug(B().name)}.${board().family.pinsExt}`, make.constraints()), sound: d => { S.sound = !!d.v; if (!S.sound) hush(); touch(); menu(); }, theme: d => { S.theme = d.v; touch(); theme(); menu(); }, kbd: d => { S.keys = d.v; touch(); code.keys(); menu(); }, baud: d => { B().baud = +d.v; touch(); app.rewire(); serial(); },
   about: () => app.sheet('<h2>Pocket FPGA bench</h2><p>Copyright 2026 aimarket. Free software under the GNU Affero General Public License, version 3: use it, share it and change it under those terms. It comes with no warranty.</p><p>Its source: <code>github.com/aimarket/pocket-fpga</code></p><p>Built on the engines of Silinx (Pedro Maló), on Yosys and nextpnr as packaged by YoWASP, and on the projects Apicula, IceStorm, Trellis, Oxide and X-Ray. The letters are Barlow and Inconsolata.</p><p>Not made by, nor tied to, any of them, nor the makers of the boards and chips. Nothing here uses the network.</p><button class="big soft" data-act="licences">Read the licences</button>'),
   licences: async () => { const t = await (await fetch('licences.txt')).text(); app.sheet('<h2>Licences</h2><pre></pre>'); $('#sheet pre').textContent = t; },
@@ -199,4 +209,5 @@ new ResizeObserver(() => { bench.size(); if (S.tab === 'waves') waves.draw(); })
 globalThis.fpga = { S, R, PARTS, get B() { return B(); }, warm: () => warm, make, pinAt: bench.pinAt, legXY: bench.legOn, select: bench.select, connect: (i, l, v) => bench.connect(st.legAt(`${i}.${l}`), v), waves: waves.state };   // (for tests/ui)
 
 addEventListener('error', e => app.toast(`Something went wrong: ${e.message}`)); addEventListener('unhandledrejection', e => app.toast(`Something went wrong: ${e.reason?.message || e.reason}`));
-st.loadS(); code.keys(); theme(); const list = st.list(); openP(list.find(b => b.id === S.cur) || list[0] || ofSample('knight')); app.tab(S.tab); setTimeout(() => yosys.postMessage({ warm: true }), 200); document.fonts?.ready.then(waves.repaint);
+bring.mount({ check: files => checker.ask('check', { files }), clean, blank, free, openP, cards }); globalThis.takeGiven = bring.given;
+st.loadS(); code.keys(); theme(); const list = st.list(); openP(list.find(b => b.id === S.cur) || list[0] || ofSample('knight')); app.tab(S.tab); bring.given(); setTimeout(() => yosys.postMessage({ warm: true }), 200); document.fonts?.ready.then(waves.repaint);

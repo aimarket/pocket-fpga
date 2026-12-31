@@ -35,10 +35,15 @@ installs over the old one and keeps the projects.
   large screen: draw a finger across to measure a time, pinch to change the time base (tap the time for its own choice), and pick
   the edge it starts at. A wire that carries a voltage is shown in volts. Probing signals near 27 MHz costs speed: the top line says so.
 - **Waves**: every signal of the run; pinch down to one clock tick. Tap a selected bus's name to change its number format.
-- **Build**: Yosys, nextpnr and what is known of each chip's bits make the board's file. Load it from a computer, as the app says for each
+- **Build file**: Yosys, nextpnr and what is known of each chip's bits make the board's file. Load it from a computer, as the app says for each
   board: `openFPGALoader -b tangnano20k design.fs`.
 - **Projects and boards**: tap the project's name, top left. There are the board it is on, to change it, your projects, and example projects to start
-  from. Undo, on the bench, takes a change of board back.
+  from. Pick another board and choose: the open project moves to it (Undo, on the bench, takes that back), or something new starts on it.
+- **Import** (there too): a project found online as the zip GitHub makes, Verilog files, or a project shared from this app. It keeps the folders, finds
+  the board and takes the pins from the maker's pin file (`.cst`, `.pcf`, `.lpf`, `.xdc`, `.ucf`, `.qsf`, `.ccf`, `.pdc`), and says what it left out. A zip of many
+  examples asks which one. Files that fill a memory (`$readmemh`) come along and work. On the phone, "Open with" and "Share" offer the app for such files.
+- **Export** (Menu): a zip that [Silinx](https://github.com/pmnmalo/Silinx), on its website or on a computer, opens with its Import Project: the code, the
+  board and its pins.
 - **The boards**: each with its own LEDs, buttons, switches, displays, VGA and keyboard sockets, and its headers' pins.
 
 ## The boards
@@ -54,7 +59,7 @@ installs over the old one and keeps the projects.
 | Xilinx 7 series and Zynq | Basys 3, Nexys A7, Arty A7, Cmod A7, Arty S7, Boolean Board, Urbana, Zybo Z7, Arty Z7, PYNQ-Z1 and Z2, Cora Z7. These take the longest to build |
 
 Only run on the bench, as their files need a computer (their makers' own programs, or more memory than a phone has); the app shares the code and the list
-of pins for it: Nexys3, Atlys, Mimas V2, EDGE Spartan 6, Cmod S6, Spartan-3A Starter Kit, Elbert V2, Spartan-3 Starter Board, Papilio One, GateMate
+of pins for it, and says so ("Runs here, can't build its file"): Nexys3, Atlys, Mimas V2, EDGE Spartan 6, Cmod S6, Spartan-3A Starter Kit, Elbert V2, Spartan-3 Starter Board, Papilio One, GateMate
 Evaluation Board, DE10-Lite, DE0-CV, DE1-SoC, DE10-Nano, DE0-Nano, DE2-115.
 
 ## The parts
@@ -68,7 +73,7 @@ chips of the 74 and 4000 series, from a 7400 to FIFOs.
 
 - It does not program a board: its file is shared to a computer. **No file made by the app has been tried on a real board yet**, of any kind
   ([it is first on the roadmap](ROADMAP.md)); if you try one, please say how it went.
-- It knows Verilog only, and of the boards not their HDMI, SDRAM, audio or network chips.
+- It knows Verilog only (VHDL files of an imported project are left out, and named), and of the boards not their HDMI, SDRAM, audio or network chips.
 - Of Gowin's own blocks the bench runs the PLL (rPLL). Most memories and multipliers written as such can be built, not run; plain Verilog ones run.
 - A design too large to run at the board's clock runs in slow motion, and the top line says how fast. The faster the board's
   clock, the sooner: on a workstation the breathing lights run at 92 % of their speed on a Basys 3 (100 MHz) and 71 % on a Zybo Z7 (125 MHz), and a

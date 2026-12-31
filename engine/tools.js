@@ -5,7 +5,7 @@ import { flowFrontEnd } from '../../Silinx/core/synth-front.js';
 import { backendOf, bitDbXc7, dbFileNames, dbFilesFrom, ecp5Io, gowinIo, ice40Io, loadDevice, machxo2Io, makeBitDb, nexusIo, nextpnrIo, xc7DbAs, xc7DbPart } from '../../Silinx/packages/silinx-fpga/src/index.js';
 import { boardOf } from '../boards/index.js';
 import { carryIns } from './carry.js';
-import { sources } from '../languages/index.js';
+import { filled, sources } from '../languages/index.js';
 
 /** How a family's place and route is run, by the folder of its tools (families.js, `tools`); Silinx's flow asks for it by a name of its own. */
 const RUN = {
@@ -30,7 +30,7 @@ async function build({ top, files, board, cst, port, version }) {
   const dir = `tools/${family.tools}`, part = `${chip.device}${chip.pkg}${chip.speed || ''}`, fam = SEVEN.includes(family.id) ? 'artix7' : family.id, steps = backendOf(fam).steps?.map(x => x.id); self.CHIP = family.database(chip);
   const nextpnr = RUN[family.tools](async () => ({ ...await import(at(`${dir}/gen/bundle.js`)), version }), async p => { const f = ['all', self.CHIP][/\.(\d+)\.tar$/.exec(p)?.[1]]; return f ? new Uint8Array(await (await fetch(at(`${dir}/gen/${f}.tar`))).arrayBuffer()) : null; });
   const r = await runFlow({ top, part, device: chip.device, pkg: chip.pkg, speed: chip.speed || '', family: fam, seed: 1, effort: 1, engine: 'nextpnr', startupClk: 'JtagClk', steps: STEPS.filter(x => !steps || steps.includes(x)) },
-    { log: line => self.postMessage({ line }), sources: () => sources(files), frontEnd: flowFrontEnd, ucf: cst, ...await DATA[family.tools]?.(chip, part, dir), yosys, nextpnr: { [SEVEN.includes(family.id) ? 'xc7' : family.id]: nextpnr }, write: (k, d) => { store[k] = d; return k; }, read: k => store[k] ?? null, save: () => {} });
+    { log: line => self.postMessage({ line }), sources: () => sources(filled(files)), frontEnd: flowFrontEnd, ucf: cst, ...await DATA[family.tools]?.(chip, part, dir), yosys, nextpnr: { [SEVEN.includes(family.id) ? 'xc7' : family.id]: nextpnr }, write: (k, d) => { store[k] = d; return k; }, read: k => store[k] ?? null, save: () => {} });
   if (!r.ok) throw new Error([r.error?.message || r.error || 'The build failed', ...(r.error?.details || r.error?.lines || [])].join('\n'));
   const made = store[`${top}.${family.ext}`]; return { fs: family.ext === 'fs' && typeof made !== 'string' ? new TextDecoder().decode(made) : made, report: r.report, timing: String(store['open/timing.txt'] || '') };
 }

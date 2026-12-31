@@ -9,6 +9,9 @@
     <activity android:name=".Main" android:exported="true" android:launchMode="singleTask" android:screenOrientation="portrait" android:windowSoftInputMode="adjustResize"
       android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|navigation|uiMode|fontScale|density|locale|layoutDirection">
       <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
+      <!-- A project downloaded or sent: "Open with" and "Share" offer the app (a .v file has no type of its own on most phones: octet-stream). -->
+      <intent-filter><action android:name="android.intent.action.VIEW"/><category android:name="android.intent.category.DEFAULT"/><data android:scheme="content" android:mimeType="application/zip"/><data android:scheme="content" android:mimeType="application/x-zip-compressed"/><data android:scheme="content" android:mimeType="application/json"/><data android:scheme="content" android:mimeType="application/octet-stream"/><data android:scheme="content" android:mimeType="text/x-verilog"/><data android:scheme="content" android:mimeType="text/x-systemverilog"/></intent-filter>
+      <intent-filter><action android:name="android.intent.action.SEND"/><action android:name="android.intent.action.SEND_MULTIPLE"/><category android:name="android.intent.category.DEFAULT"/><data android:mimeType="application/zip"/><data android:mimeType="application/x-zip-compressed"/><data android:mimeType="application/json"/><data android:mimeType="application/octet-stream"/><data android:mimeType="text/x-verilog"/><data android:mimeType="text/x-systemverilog"/></intent-filter>
     </activity>
     <provider android:name=".Files" android:authorities="io.pocketfpga.bench.files" android:exported="false" android:grantUriPermissions="true"/>
   </application>

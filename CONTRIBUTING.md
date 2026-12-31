@@ -50,7 +50,7 @@ frame is what most places show as the thumbnail, so it is made as one (`.hero` i
     node --test tests/*.test.mjs                                  # the engine, the parts, the chips, the boards and every sample, with the real Yosys
     node tests/examples.mjs                                       # Silinx's own Verilog examples
     python3 -m http.server --bind 127.0.0.1 8791 -d dist/web &    # the app by touch, in a phone-sized Chromium (Playwright)
-    for t in projects bench parts code waves files looks scope tree chips boards sensors slow; do python3 tests/ui/t_$t.py; done
+    for t in projects import bench parts code waves files looks scope tree chips boards sensors slow; do python3 tests/ui/t_$t.py; done
 
     node tests/extend.mjs /tmp/x && python3 -m http.server --bind 127.0.0.1 8794 -d /tmp/x/app/dist/web &      # with one more of each
     URL=http://127.0.0.1:8794/index.html python3 tests/ui/t_extend.py
@@ -63,6 +63,6 @@ frame is what most places show as the thumbnail, so it is made as one (`.hero` i
 - `circuits/`: the parts that are circuits themselves, in Verilog, and their netlists.
 - `engine/`: the design compiled (`compile.js`), the parts' circuits joined to it (`graft.js`), run on its bench (`runner.js`), what listens to the board's own pins (`devices.js`), the oscilloscope (`scope.js`),
   test benches (`testbench.js`), and the two workers (`worker.js`, `tools.js`).
-- `web/`: the screens (`bench.js`, `code.js`, `waves.js`, `make.js`), the files' tree (`tree.js`, its rules in `paths.js`), the parts put on the page (`parts.js`), the large screens (`panels.js`, `scope.js`, `monitor.js`, `keys.js`), the rest (`main.js`).
+- `web/`: the screens (`bench.js`, `code.js`, `waves.js`, `make.js`), the files' tree (`tree.js`, its rules in `paths.js`), the parts put on the page (`parts.js`), the large screens (`panels.js`, `scope.js`, `monitor.js`, `keys.js`), projects from outside (`import.js` sorts them, `bring.js` asks and says) and for Silinx (`export.js`), the rest (`main.js`).
 - `android/`: one activity with a WebView, a provider for shared files, and a build script without Gradle.
 - `DESIGN.md`: what it is for, and what was decided.

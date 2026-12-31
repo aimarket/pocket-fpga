@@ -11,7 +11,7 @@ KNOB = '''module top(input clk, input rot_a, input rot_b, output reg [7:0] led =
 endmodule'''
 def pick(a, name, id):
     a.tap('#proj'); a.ms(400); a.tap('[data-act=boards]'); a.ms(400); a.g.locator('.find').fill(name); a.ms(150); seen = a.ev("[...document.querySelectorAll('.boards button')].filter(b => b.offsetParent).map(b => b.dataset.v)"); assert id in seen and len(seen) < 6, seen
-    a.shot(f'pick-{id}'); a.tap(f'[data-act=board][data-v="{id}"]'); a.wait(f"fpga.B.board === '{id}'"); a.ms(300)
+    a.shot(f'pick-{id}'); a.tap(f'[data-act=board][data-v="{id}"]'); a.ms(400); a.tap('[data-act=toboard]'); a.wait(f"fpga.B.board === '{id}'"); a.ms(300)
 def code(a, name, t): a.g.locator('#pickfile').set_input_files({'name': f'{name}.v', 'mimeType': 'text/plain', 'buffer': t.encode()}); a.wait(f"fpga.B.name === '{name}' && fpga.B.top === 'top'"); d = a.ev("fpga.B.diags.map(d => d.severity + d.line + d.message)"); assert d == [], d; a.tap('[data-t=bench]'); a.ms(300)
 own = lambda a, key: a.ev("k => fpga.pinAt(k)", key)
 with app() as a:
@@ -39,4 +39,4 @@ with app() as a:
     a.ev("goBack()"); a.ms(300); a.tap('#add'); a.ms(350); a.tap('[data-act=addpart][data-v=led]'); a.ms(450); a.tap('[data-act=link][data-v="led[0]"]'); a.ms(300)
     pick(a, 'nexys a7', 'nexys-a7'); at = a.ev("fpga.B.pins['led[0]']"); assert list(a.ev("fpga.B.links").values()) == [at] and a.ev("fpga.B.pins['led[1]']") == 'K15', a.ev("fpga.B.pins"); a.shot('moved')
     # bench only: said on the Build screen, the pins still there to share
-    pick(a, 'de10-lite', 'de10-lite'); a.tap('[data-t=build]'); a.ms(200); t = a.ev("document.querySelector('#build').innerText"); assert 'Bench only' in t and 'Quartus' in t, t; a.shot('benchonly')
+    pick(a, 'de10-lite', 'de10-lite'); a.tap('[data-t=build]'); a.ms(200); t = a.ev("document.querySelector('#build').innerText"); assert 'Runs here, can’t build its file' in t and 'Quartus' in t, t; a.shot('benchonly')
