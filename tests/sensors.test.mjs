@@ -3,6 +3,7 @@ import test from 'node:test'; import assert from 'node:assert/strict';
 import { bench } from './lib.mjs'; import { PARTS } from '../parts/index.js';
 import { createI2cPeripheral } from '../../Silinx/core/circuit-i2c.js'; import { createLm75 } from '../../Silinx/core/circuit-lm75.js'; import { createSdSpi, crc16, crc7 } from '../../Silinx/core/circuit-sd.js';
 import { createAd7476, createDac121 } from '../../Silinx/core/circuit-pmod.js'; import { dhtAnswer, dhtBytes } from '../../Silinx/core/circuit-dht.js'; import { echoNs } from '../../Silinx/core/circuit-sonar.js';
+import { PARTS as THEIRS } from '../../Silinx/core/circuit-parts.js'; import { pinPort } from '../../Silinx/core/circuit-hdl-ics.js'; import { coreText } from '../../Silinx/core/circuit-hdl-core.js'; import { loadTranslator } from '../../Silinx/core/translate-lazy.js'; import { runTest } from '../engine/testbench.js';
 const HZ = 27e6;
 /** A design whose pins the test itself moves: outs, driven by inputs; ins, read; opens, pulled low by the test or let go. */
 async function hand(type, { outs = [], ins = [], opens = [], more = {} }) {
@@ -16,6 +17,19 @@ async function hand(type, { outs = [], ins = [], opens = [], more = {} }) {
 /** How long, in us, until the level of a net is v: null, not within `most`. */
 const until = (r, n, v, most) => { for (let t = 0; t <= most; t++) { if (r.at(n) === v) return t; r.wait(1); } return null; };
 
+test('the one-shots: started, prolonged and ended as Silinx’s model of each; as long as they are set to', async () => {
+  await loadTranslator(); const all = Object.entries(THEIRS).filter(([, d]) => d.pulse); assert.equal(all.length, 9);
+  for (const [k, d] of all) {
+    const ins = d.pins.filter(p => p.dir === 'in').map(pinPort), outs = d.pins.filter(p => p.dir === 'out').map(pinPort), units = d.pulse.units.length, holds = /hold1/.test(d.core.vhdl); let seed = 4321; const rnd = n => (seed = seed * 48271 % 2147483647) % n;
+    const v = Object.fromEntries(ins.map(l => [l, 1])), steps = Array.from({ length: 160 }, () => (rnd(12) ? (l => [l, v[l] ^= 1])(ins[rnd(ins.length)]) : null)), L = []; coreText(L, 'dut', d, false); const core = /module (\w+)/.exec(L.join('\n'))[1], U = Array.from({ length: units }, (_, i) => i + 1);
+    const text = `${L.join('\n')}\nmodule tb; reg ${ins.join(', ')}; reg ends; wire ${outs.join(', ')}; ${core} u(${[...ins, ...outs].map(l => `.${l}(${l})`).join(', ')}${U.map(i => `, .done${i}(ends)${holds ? `, .hold${i}(1'b0)` : ''}, .go${i}()`).join('')});
+      initial begin ends = 1; ${ins.map(l => `${l} = 1;`).join(' ')} #100 ends = 0; #100; ${steps.map(s => `${s ? `${s[0]} = ${s[1]}; #100;` : 'ends = 1; #100 ends = 0; #100;'} $display("%b", {${outs.join(', ')}});`).join('\n')} $finish; end endmodule`;
+    const said = runTest([{ name: 't.v', text }], 'tb', { wall: 20000 }).log.map(l => l.text.trim()).filter(t => /^[01xz]+$/.test(t)); assert.equal(said.length, steps.length, k);
+    const id = `c${k}`.toLowerCase(), P = PARTS[id], r = await hand(id, { outs: ins, ins: outs }), long = P.ctl({}, P.dial.map(() => 0), HZ) & 0xffffffffn; assert.equal(Number(long), 270); r.set(1, 0, P.dial.map(() => 9)); for (const l of ins) r.lay(l, 1); r.go(400000);
+    // (its pulse 10 ms long, the steps far closer; waited for where the model is told that it ends)
+    let highs = 0; steps.forEach((s, n) => { if (s) { r.lay(...s); r.go(6); } else r.go(271000); const got = outs.map(o => r.at(o)).join(''); highs += /1/.test(got); assert.equal(got, said[n], `${k}, step ${n}: ${s}`); }); assert.ok(highs);
+  }
+});
 test('the range sensor: its echo as long as the way there and back; a trigger too short is not seen', async () => {
   const r = await hand('sonar', { outs: ['TRIG'], ins: ['ECHO'] }), pulse = us => { r.lay('TRIG', 1); r.wait(us); r.lay('TRIG', 0); };
   for (const cm of [2, 100, 400, 401]) { r.set(1, 0, [cm]); pulse(12); const w = until(r, 'ECHO', 1, 600), t = until(r, 'ECHO', 0, 40000); assert.ok(Math.abs(w - 460) < 4, `${w}`); assert.ok(Math.abs(t - echoNs(cm) / 1000) < 3, `${cm} cm: ${t} us`); }

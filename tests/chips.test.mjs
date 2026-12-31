@@ -13,7 +13,7 @@ export function alone(net, ins, all, floats = 1) {
   return { set(l, v) { inst.set(port(l).v, v); inst.run(1); }, get(l) { inst.run(0); const b = g.nets[l].bits[0]; if (typeof b === 'string') return +b; const [v, o] = at(b); return Number(BigInt(inst.vals()[v]) >> BigInt(o) & 1n); }, run: n => inst.run(n) };
 }
 const list = await chips();
-for (const c of list) test(`${c.data.n}, ${c.data.title}`, () => {
+for (const c of list.filter(c => !c.data.shots)) test(`${c.data.n}, ${c.data.title}`, () => {
   const d = PARTS[Object.keys(PARTS).find(k => `c${k}`.toLowerCase() === c.id)]; if (d.pins.some(p => p.io)) return;   // (those with two-way pins: below)
   const ins = d.pins.filter(p => p.dir === 'in').map(pinPort), outs = d.pins.filter(p => p.dir === 'out' || p.dir === 'oc').map(pinPort), rnd = random(12345), steps = [];
   // (all inputs known, then one changed at a time, as fingers do: a clock often)
