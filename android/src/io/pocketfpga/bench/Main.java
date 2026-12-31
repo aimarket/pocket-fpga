@@ -40,7 +40,7 @@ public class Main extends Activity {
   // (a name of Android's own for this, never a site's; the page's storage is kept under it: do not change it)
   static final String HOST = "appassets.androidplatform.net";
   static final int PICK = 1;
-  static final Map<String, String> TYPES = Map.of("html", "text/html", "js", "text/javascript", "css", "text/css", "txt", "text/plain", "svg", "image/svg+xml", "wasm", "application/wasm", "woff2", "font/woff2", "tar", "application/x-tar");
+  static final Map<String, String> TYPES = Map.of("html", "text/html", "js", "text/javascript", "css", "text/css", "txt", "text/plain", "svg", "image/svg+xml", "wasm", "application/wasm", "woff2", "font/woff2", "tar", "application/x-tar", "gz", "application/gzip", "json", "application/json");
   private WebView web;
   private ValueCallback<Uri[]> picked;
 

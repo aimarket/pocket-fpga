@@ -41,3 +41,6 @@ if (process.argv.includes('--tools') || !fs.existsSync(packed) || fs.readFileSyn
 }
 const size = d => fs.readdirSync(d, { withFileTypes: true }).reduce((n, e) => n + (e.isDirectory() ? size(`${d}/${e.name}`) : fs.statSync(`${d}/${e.name}`).size), 0);
 console.log(`dist/web: ${(size(out) / 1e6).toFixed(0)} MB, the page ${(fs.statSync(`${out}/app.js`).size / 1e3).toFixed(0)} KB, the bench ${(fs.statSync(`${out}/bench.js`).size / 1e6).toFixed(1)} MB, the tools' worker ${(fs.statSync(`${out}/tools.js`).size / 1e6).toFixed(1)} MB`);
+// (the app serves only the kinds of files Main.java lists: none of another kind goes in)
+{ const types = /TYPES = Map\.of\((.*?)\);/.exec(fs.readFileSync('android/src/io/pocketfpga/bench/Main.java', 'utf8'))[1].match(/"[^"]*"/g).filter((_, i) => i % 2 === 0).map(t => t.slice(1, -1));
+  const other = fs.readdirSync(out, { recursive: true, withFileTypes: true }).filter(f => f.isFile() && !types.includes(f.name.split('.').pop())).map(f => f.name); if (other.length) throw new Error(`Main.java's TYPES has not the kind of ${other.slice(0, 5).join(', ')}`); }
