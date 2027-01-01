@@ -328,14 +328,21 @@ ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF
 OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
 ```
 
-## @yowasp/nextpnr-himbaechel-gowin 0.11.825: ISC
+## The place and route of each family of chips (YoWASP): ISC
 
-https://github.com/YoWASP/nextpnr. nextpnr as WebAssembly; what it holds is listed below. The databases of chips the app has no board of are left out.
+https://github.com/YoWASP/nextpnr. nextpnr as WebAssembly, a package for each family; what they hold is listed below. The databases of chips the app has
+no board of are left out, and the programs it does not run. The packages:
+
+- @yowasp/nextpnr-himbaechel-gowin 0.11.825
+- @yowasp/nextpnr-ice40 0.11.825
+- @yowasp/nextpnr-ecp5 0.11.825
+- @yowasp/nextpnr-machxo2 0.11.825
+- @yowasp/nextpnr-nexus 0.11.825
 
 ```text
 ISC License
 
-Copyright (C) 2020  whitequark <whitequark@whitequark.org>
+Copyright (C) Catherine <whitequark@whitequark.org>
 
 Permission to use, copy, modify, and/or distribute this software for any
 purpose with or without fee is hereby granted, provided that the above
@@ -350,9 +357,133 @@ ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF
 OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
 ```
 
+## The place and route of Xilinx’s chips (nextpnr-spartan): ISC
+
+https://github.com/pmnmalo/nextpnr-spartan. nextpnr as WebAssembly with the Spartan-3E and the 7-series, and their chip databases, those of chips the app
+has no board of left out. The 7-series’ databases are built from Project X-Ray’s (https://github.com/f4pga/prjxray-db) and nextpnr-xilinx-meta
+(https://github.com/gatecat/nextpnr-xilinx-meta), both in the public domain (CC0 1.0). The packages:
+
+- @silinx/nextpnr-himbaechel-spartan3e 1.7.0
+- @silinx/nextpnr-himbaechel-xc7 0.8.0
+
+```text
+ISC License
+
+Copyright (C) 2026 Pedro Maló
+
+Permission to use, copy, modify, and/or distribute this software for any
+purpose with or without fee is hereby granted, provided that the above
+copyright notice and this permission notice appear in all copies.
+
+THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES
+WITH REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF
+MERCHANTABILITY AND FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR
+ANY SPECIAL, DIRECT, INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES
+WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS, WHETHER IN AN
+ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF
+OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
+```
+
+## Project IceStorm: ISC
+
+https://github.com/YosysHQ/icestorm. The iCE40’s chip databases, and `icepack`, which writes its `.bin`.
+
+```text
+ISC License
+
+Copyright (C) 2015 Claire Xenia Wolf <claire@yosyshq.com>
+
+Permission to use, copy, modify, and/or distribute this software for any
+purpose with or without fee is hereby granted, provided that the above
+copyright notice and this permission notice appear in all copies.
+
+THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES
+WITH REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF
+MERCHANTABILITY AND FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR
+ANY SPECIAL, DIRECT, INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES
+WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS, WHETHER IN AN
+ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF
+OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
+```
+
+## Project Trellis: ISC
+
+https://github.com/YosysHQ/prjtrellis. The ECP5’s, the MachXO2’s and the MachXO3’s chip databases, and `ecppack`, which writes their `.bit`.
+
+```text
+ISC License
+
+Copyright (C) Catherine <whitequark@whitequark.org>
+
+Permission to use, copy, modify, and/or distribute this software for any
+purpose with or without fee is hereby granted, provided that the above
+copyright notice and this permission notice appear in all copies.
+
+THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES
+WITH REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF
+MERCHANTABILITY AND FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR
+ANY SPECIAL, DIRECT, INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES
+WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS, WHETHER IN AN
+ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF
+OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
+```
+
+## Project Oxide: ISC
+
+https://github.com/gatecat/prjoxide. The chip database of the CrossLink-NX and the Certus-NX, and `prjoxide`, which writes their `.bit`.
+
+```text
+ISC License
+
+Copyright (C) Catherine <whitequark@whitequark.org>
+
+Permission to use, copy, modify, and/or distribute this software for any
+purpose with or without fee is hereby granted, provided that the above
+copyright notice and this permission notice appear in all copies.
+
+THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES
+WITH REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF
+MERCHANTABILITY AND FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR
+ANY SPECIAL, DIRECT, INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES
+WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS, WHETHER IN AN
+ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF
+OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
+```
+
+`prjoxide` is a Rust program. Of the libraries in it (https://crates.io), these are under the Apache License 2.0, above, or the MIT licence, as one likes:
+clap, clap_lex, hashbrown, indexmap, lazy_static, num-bigint, num-integer, num-traits, os_str_bytes, regex, regex-automata, regex-syntax, ron, serde,
+serde_json, itoa, ryu (or BSL-1.0), base64, bitflags, multimap, itertools, either, log, unicase, and Rust’s own standard library. These are under the MIT licence:
+
+```text
+strsim: Copyright (c) 2015 Danny Guo, (c) 2016 Titus Wormer <tituswormer@gmail.com>, (c) 2018 Akash Kurdekar
+textwrap: Copyright (c) 2016 Martin Geisler
+aho-corasick, byteorder, memchr, termcolor: Copyright (c) 2015 Andrew Gallant
+pulldown-cmark: Copyright 2015 Google Inc. All rights reserved.
+include_dir: Copyright (c) Michael Bryan
+atty: Copyright (c) 2015-2019 Doug Tangren
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+```
+
 ## YoWASP’s runtime: ISC
 
-https://github.com/YoWASP/runtime-js. In both packages.
+https://github.com/YoWASP/runtime-js. In every package above.
 
 ```text
 ISC License
@@ -374,7 +505,7 @@ OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
 
 ## nanotar: MIT
 
-https://github.com/unjs/nanotar. In both packages.
+https://github.com/unjs/nanotar. In every package above.
 
 ```text
 MIT License

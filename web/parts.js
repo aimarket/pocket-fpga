@@ -1,5 +1,5 @@
 // The parts on the page: each drawn at its place on the breadboard, and lit by the frames of a run. What each looks like is its own (parts/).
-import { $, $$, B, R } from './state.js';
+import { $, $$, B, R, board } from './state.js';
 import { PARTS } from '../parts/index.js';
 import { RP, hue, pen, seen, tint } from '../parts/kit.js';
 
@@ -11,7 +11,7 @@ export function box(p, y) { const h = (PARTS[p.type].rows - 1) * RP; return PART
 let els = [], own = [], ws = null;
 export function collect() {
   els = $$('[data-lv]').map(el => ({ el, k: el.dataset.lv, x: +(el.dataset.x || el.closest('[data-x]')?.dataset.x || 1), v: -1 })); ws = $('[data-ws]');
-  own = B.parts.filter(p => PARTS[p.type].paint).map(p => ({ p, el: $(`[data-part="${p.id}"]`), paint: PARTS[p.type].paint })).filter(x => x.el);
+  own = [...B.parts, ...board().parts].filter(p => PARTS[p.type].paint).map(p => ({ p, el: $(`[data-part="${p.id}"]`), paint: PARTS[p.type].paint })).filter(x => x.el);
   if (R.on || R.f) { const f = R.f; paint(f && { ...f, d: { ...R.last }, vga: null }); }
 }
 export function paint(f) {

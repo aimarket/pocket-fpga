@@ -6,17 +6,19 @@ module top (
   output reg        back = 0,
   output wire [5:0] led_n  // on the board, 0 is lit
 );
-  // up from 0 to 1023 and down again, once in about 2.5 s
-  reg [14:0] slow  = 0;
+  localparam HZ = 27_000_000;  // the clock
+
+  // up from 0 to 1023 and down again, once in 2.5 s
+  reg [17:0] slow  = 0;
   reg [10:0] phase = 0;
   always @(posedge clk)
     if (!s1) begin
-      slow <= slow + 1;
-      if (&slow) phase <= phase + 1;
+      slow <= slow == HZ / 820 ? 0 : slow + 1;
+      if (slow == 0) phase <= phase + 1;
     end
   wire [9:0] level = phase[10] ? ~phase[9:0] : phase[9:0];
 
-  // high for `level` parts of 1024, 1.6 kHz: too quick to see it blink
+  // high for `level` parts of 1024, over a thousand times a second: too quick to see it blink
   reg [13:0] t = 0;
   always @(posedge clk) begin
     t    <= t + 1;

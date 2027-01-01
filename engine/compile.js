@@ -5,7 +5,7 @@ import { implRoots, topCandidates } from '../../Silinx/packages/silinx-hdl/src/e
 import { netlistOf, compileNetlist, CompileError } from '../../Silinx/core/compiled-sim.js';
 import { HELPERS, PIECE, SHORT, WIDE } from '../../Silinx/core/compiled-helpers.js';
 import { hdlCheck } from '../../Silinx/core/hdl-check.js';
-import { sources } from '../languages/index.js';
+import { filled, isData, missing, sources } from '../languages/index.js';
 import { primitiveSources } from '../../Silinx/packages/silinx-hdl/src/unisim.js';
 
 export { CompileError };
@@ -14,70 +14,53 @@ export { CompileError };
 export const withPrimitives = files => { const s = sources(files); return [...primitiveSources(s), ...s]; };
 
 /** The files checked: { diags: [{ file, line, severity, message }], top, ports: [{ name, dir, w }], benches: [module…], tops: the modules
- *  that can go on the board }; prefer: the one asked for. */
+ *  that can go on the board, each with its ports }; prefer: the one asked for. */
 export function check(files, prefer) {
   const all = withPrimitives(files), diags = [], seen = new Set(), lib = compile(all);
-  const mine = name => files.some(f => f.name === lib.modules.get(name.toLowerCase())?.file), tops = names => names.filter(mine).flatMap(name => { try { const { top } = elaborate(lib, name); return [{ name, file: top.file || lib.modules.get(name.toLowerCase())?.file, ports: top.ports.map(p => ({ name: p.name, dir: p.dir, w: p.sig?.t?.w ?? 1, lsb: Math.min(p.sig?.t?.left ?? 0, p.sig?.t?.right ?? 0) })) }]; } catch { return []; /* its diagnostics say why */ } });
+  // (a Verilog module is kept by its name as written, a VHDL one in small letters)
+  const fileOf = name => (lib.modules.get(name) || lib.modules.get(name.toLowerCase()))?.file, mine = name => files.some(f => f.name === fileOf(name)), tops = names => names.filter(mine).flatMap(name => { try { const { top } = elaborate(lib, name); return [{ name, file: top.file || fileOf(name), ports: top.ports.map(p => ({ name: p.name, dir: p.dir, w: p.sig?.t?.w ?? 1, lsb: Math.min(p.sig?.t?.left ?? 0, p.sig?.t?.right ?? 0) })) }]; } catch { return []; /* its diagnostics say why */ } });
   // (a test bench is not the design, what it tests may be)
   const alone = tops(topCandidates(lib)).filter(t => !t.ports.length), withPorts = tops(implRoots(lib, { visible: n => mine(n) && !alone.some(t => t.name === n) })).filter(t => t.ports.length);
   const top = withPorts.find(t => t.name === prefer) || withPorts.find(t => t.name === 'top') || withPorts[0] || null, benches = alone.map(t => ({ name: t.name, file: t.file }));
   // (a test bench's file is checked for errors alone: its clock is made by logic)
-  for (const f of files) for (const d of hdlCheck({ path: f.name, sources: all, lint: !benches.some(b => b.file === f.name) }).diags) {
+  for (const { file, line, name, sure } of missing(files)) diags.push({ file, line, severity: sure ? 'error' : 'warning', message: `${name} is not in the project` });
+  for (const f of files) if (!isData(f.name)) for (const d of hdlCheck({ path: f.name, sources: all, lint: !benches.some(b => b.file === f.name) }).diags) {
     const k = `${d.file}:${d.line}:${d.message}`;
     if (!seen.has(k)) { seen.add(k); diags.push({ file: d.file || f.name, line: d.line || 1, severity: d.severity, message: d.message }); }
   }
-  return { diags, top: top?.name || null, ports: top?.ports || [], benches, tops: withPorts.map(t => ({ name: t.name, file: t.file })) };
+  // (a file that is no Verilog at all may have thousands)
+  return { diags: diags.sort((a, b) => (b.severity === 'error') - (a.severity === 'error')).slice(0, 200), top: top?.name || null, ports: top?.ports || [], benches, tops: withPorts.map(t => ({ name: t.name, file: t.file, ports: t.ports })) };
 }
 
 /** The design's word-level netlist (run: Yosys). */
 export async function netlist(files, top, run) {
-  const lib = compile(withPrimitives(files)), bad = lib.errors.find(e => e.severity === 'error');
+  const lib = compile(withPrimitives(filled(files))), bad = lib.errors.find(e => e.severity === 'error');
   if (bad) throw new CompileError(`Line ${bad.line}: ${bad.message}`);
   const design = elaborate(lib, top), err = design.diags.find(d => d.severity === 'error');
   if (err) throw new CompileError(`Line ${err.line}: ${err.message}`);
   return netlistOf(design, { run });
 }
 
-const bin = (v, n) => v.toString(2).padStart(n, '0');
-/** A keypad's contacts put in the netlist (its lines answer within the cycle, however fast the design scans): ins and outs, the
- *  bits of its lines the design reads and drives; keys: ins.length x outs.length bits of a new input `name`. */
-export function addKeypad(json, top, name, ins, outs, pullUp) {
-  const mod = json.modules[top];
-  let next = 1 + maxBit(mod);
-  const fresh = n => Array.from({ length: n }, () => next++);
-  const cell = (id, type, params, con) => { mod.cells[`${name}_${id}`] = { hide_name: 1, type, parameters: Object.fromEntries(Object.entries(params).map(([k, v]) => [k, bin(v, 32)])), attributes: {}, port_directions: Object.fromEntries(Object.keys(con).map(k => [k, k === 'Y' ? 'output' : 'input'])), connections: con }; };
-  const keys = fresh(ins.length * outs.length), n = outs.length;
-  mod.ports[name] = { direction: 'input', bits: keys };
-  let lines = outs;
-  if (pullUp) { lines = fresh(n); cell('n', '$not', { A_SIGNED: 0, A_WIDTH: n, Y_WIDTH: n }, { A: outs, Y: lines }); }
-  ins.forEach((bit, i) => {
-    const a = fresh(n), o = pullUp ? fresh(1) : [bit];
-    cell(`a${i}`, '$and', { A_SIGNED: 0, B_SIGNED: 0, A_WIDTH: n, B_WIDTH: n, Y_WIDTH: n }, { A: lines, B: keys.slice(i * n, i * n + n), Y: a });
-    cell(`o${i}`, '$reduce_or', { A_SIGNED: 0, A_WIDTH: n, Y_WIDTH: 1 }, { A: a, Y: o });
-    if (pullUp) cell(`v${i}`, '$logic_not', { A_SIGNED: 0, A_WIDTH: 1, Y_WIDTH: 1 }, { A: o, Y: [bit] });
-  });
-  // (the lines it drives are inputs of the outside no more: what is left of their ports, inputs of their own)
-  const driven = new Set(ins);
-  for (const [p, port] of Object.entries(mod.ports)) if (port.direction === 'input' && port.bits.some(b => driven.has(b))) {
-    delete mod.ports[p]; const left = port.bits.filter(b => !driven.has(b)); if (left.length) mod.ports[`${p}_rest`] = { direction: 'input', bits: left };
-  }
+const STEP = 16;   // (of 4095)
+/** Bits as one number: a stretch of a variable's as they lie, others added up. */
+function sum(bits) {
+  const at = bits.map(x => /^\(*(v\d+)(?: >>> (\d+))?\)*(?: & 1\)*)?$/.exec(x)), from = +(at[0]?.[2] || 0);
+  return bits.length > 1 && at.every((m, i) => m && m[1] === at[0][1] && +(m[2] || 0) === from + i) ? `(${at[0][1]} >>> ${from}) & ${2 ** bits.length - 1}` : bits.map((x, i) => (i ? `(${x}) * ${2 ** i}` : `(${x})`)).join(' + ');
 }
-function maxBit(mod) { let m = 2; const see = b => { if (typeof b === 'number' && b > m) m = b; }; Object.values(mod.ports).forEach(p => p.bits.forEach(see)); Object.values(mod.cells).forEach(c => Object.values(c.connections).forEach(l => l.forEach(see))); Object.values(mod.netnames).forEach(n => n.bits.forEach(see)); return m; }
-
 /** The netlist compiled: { model }, its code's state saved and loaded whole (inst.snap(), inst.load()); with `watch`, the parts'
  *  levels, pairs, pins and screen (compileNetlist's), and `tracks` ([variable index…]) recorded: every change of each, up to
- *  a budget between two takes; `probes` ([[net bit] or an open wire's [its level, driven]…]): an oscilloscope's, inst.probes(). */
-export function build(json, top, { watch = null, tracks = [], probes = [] } = {}) {
+ *  a budget between two takes; `probes` ([[net bit]…]): an oscilloscope's, inst.probes(). */
+export function build(json, top, { clock = null, watch = null, tracks = [], probes = [] } = {}) {
   const ears = watch?.pins || [], pins = [...ears, ...probes.flat()], rec = tracks.length > 0;
   const input = Object.values(json.modules[top].ports).find(p => p.direction === 'input' && p.bits.length)?.bits[0];
   const w = watch || rec || probes.length ? { ...watch, pins: rec && input != null ? [...pins, input] : pins } : null;
-  const model = compileNetlist(json, { top, watch: w });
+  const model = compileNetlist(json, { top, clock, watch: w });
   let code = model.code;
   if (probes.length) {
-    // (each change: in the burst while it lasts, and among the first three of its slice; none is looked at before cycle PA)
+    // (each change, a voltage's of 13 mV or more: in the burst while it lasts, and among the first three of its slice; none is looked at before cycle PA)
     const test = i => `\\{ const t = ([^\\n]*?); if \\(t !== q${i}\\) \\{ PT\\.push\\(UB \\+ cy, ${i}, t\\); q${i} = t; \\} \\}`; let i = ears.length, hits = 0; const at = [];
     probes.forEach((p, k) => {
-      at.push(i); code = code.replace(new RegExp(p.map((_, j) => test(i + j)).join('\\n'), 'g'), (_, a, b) => { hits++; return `{ const t = ${p.length > 1 ? `(${b}) ? (${a}) : 1` : a}; if (t !== q${at[k]}) { q${at[k]} = t; if (UB + cy >= PA[${k}]) seen(${k}, UB + cy, t); } }`; }); i += p.length;
+      at.push(i); code = code.replace(new RegExp(p.map((_, j) => test(i + j)).join('\\n'), 'g'), (...m) => { hits++; return `{ const t = ${sum(m.slice(1, 1 + p.length))}; if (${p.length > 1 ? `Math.abs(t - q${at[k]}) >= ${STEP}` : `t !== q${at[k]}`}) { q${at[k]} = t; if (UB + cy >= PA[${k}]) seen(${k}, UB + cy, t); } }`; }); i += p.length;
     });
     if (hits !== 2 * probes.length) throw new CompileError('the oscilloscope found no place in the design’s code');
     const n = probes.length, all = f => probes.map((_, k) => f(k)).join(', ');
@@ -101,7 +84,7 @@ export function build(json, top, { watch = null, tracks = [], probes = [] } = {}
   const names = /function vals\(\) \{ return \[([^\]]*)\]/.exec(code)[1], more = [...code.matchAll(/^let (P\d+)\b/gm)].map(m => m[1]), all = [names, ...more].filter(Boolean).join(', ');
   const ub = /^let UB = 0;/m.test(code);
   code = code.replace(/^return \{ /m, () => `function snap() { return [${all}]; }\nfunction load(a, cycle) { [${all}] = a; ${ub ? 'UB = cycle;' : ''} }\nreturn { snap, load, `);
-  return Object.assign(model, { source: { json, top }, make: new Function('H', code), code, tracks });
+  return Object.assign(model, { source: { json, top, clock }, make: new Function('H', code), code, tracks });
 }
 
 /** A running instance: run(n) in pieces V8 optimizes well, and what the engine gives. */

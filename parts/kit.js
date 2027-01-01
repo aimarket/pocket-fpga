@@ -31,3 +31,10 @@ export function pen(p, y, rows) {
     gnd: yy => `<path d="M${cx} ${yy}H${rail}" stroke="#222" stroke-width="3"/>`, pwr: yy => `<path d="M${cx} ${yy}H${vcc}" stroke="#d9251d" stroke-width="3"/>`, res: yy => resistor(cx, rail, yy),
     body: (c, r = 6) => `<rect x="112" y="${y - 13}" width="166" height="${h + 26}" rx="${r}" fill="${c}"/>` };
 }
+
+/** A slider's values from a list; a name for a rate. */
+export const from = (list, start, name, say) => ({ name, min: 0, max: list.length - 1, step: 1, start: list.indexOf(start), say: i => say(list[i]) });
+export const hertz = f => (f >= 1e6 ? `${f / 1e6} MHz` : f >= 1e3 ? `${f / 1e3} kHz` : `${f} Hz`);
+export const word = (x, y, s, size = 15, fill = '#fff', more = '') => `<text x="${x}" y="${y}" font-size="${size}" text-anchor="middle" fill="${fill}" ${more}>${s}</text>`;
+/** The names of a wide part's legs, on it. */
+export const names = (P, y, fill = '#fff', label = l => l) => Object.entries(P.legs).map(([l, [s, r]]) => `<text x="${s === 'L' ? 118 : 272}" y="${y + r * RP + 5}" font-size="12.5" text-anchor="${s === 'L' ? 'start' : 'end'}" fill="${fill}">${label(l)}</text>`).join('');

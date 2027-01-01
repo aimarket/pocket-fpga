@@ -3,7 +3,7 @@
   <string name="app">FPGA bench</string>
   <string name="saved">Saved to Downloads</string>
   <string name="failed">The file could not be written</string>
-  <string name="again">The phone ran short of memory. Your ideas are kept.</string>
+  <string name="again">The phone ran short of memory. Your projects are kept.</string>
   <string name="old">Running and building need Android System WebView 137 or later; this phone has %1$s. Update it in the Play Store, then open the app again.</string>
   <string name="update">Update</string>
   <string name="failed_store">No Play Store on this phone</string>

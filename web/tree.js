@@ -1,7 +1,7 @@
 // The project's files and folders, in a drawer that slides over the code; and what can be done to each.
 import { $, B, app, esc, touch } from './state.js';
 import { base, dirOf, dirsOf, dropDir, join, keep, moveDir, place, tidy, within } from './paths.js';
-import { known, langOf } from '../languages/index.js';
+import { isData, known, langOf } from '../languages/index.js';
 import * as code from './code.js';
 const shut = new Set(), key = d => `${B.id}:${d}`, isOpen = () => $('#code').classList.contains('tree'); let moving = null;   // (the folded folders; what is being moved: a file, or a folder's path)
 const FOLDER = '<svg viewBox="0 0 24 24"><path d="M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2z"/></svg>', FILE = '<svg viewBox="0 0 24 24"><path d="M6 3h8l4 4v14H6zM14 3v4h4"/></svg>', DOTS = '<svg viewBox="0 0 24 24"><path d="M5 12h.01M12 12h.01M19 12h.01" stroke-width="3"/></svg>';
@@ -18,7 +18,7 @@ function rows(dir, deep, bad) {
 app.tree = () => { if (!isOpen()) return; const l = $('#trees'), y = l.scrollTop; l.innerHTML = rows('', 0, new Set(code.errs().filter(d => d.severity === 'error').map(d => d.file))); l.scrollTop = y; };
 
 /** The name for what was typed in a folder, or null with the reason said. */
-function named(dir, typed, self, ext) { let n = tidy(typed, true); if (!n) { app.toast('That is not a name'); return null; } if (ext && !known(n)) n += ext; return free(join(dir, n), self); }
+function named(dir, typed, self, ext) { let n = tidy(typed, true); if (!n) { app.toast('That is not a name'); return null; } if (ext && !known(n) && !isData(n)) n += ext; return free(join(dir, n), self); }
 function free(n, self) { const r = place(B, n, self); if (r.no) app.toast(r.no); return r.name || null; }
 /** After a change of names or places: the open file stays open. */
 const changed = open => { touch(); code.open(Math.max(0, B.files.indexOf(open))); app.tree(); app.check(true); };
@@ -35,7 +35,7 @@ export const acts = {
   file: d => { const f = B.files[d.v], other = f !== code.file(); if (!close() && !other) fileSheet(+d.v); else if (other) code.open(+d.v); }, filemore: d => fileSheet(+d.v),
   fold: d => { const k = key(d.v); if (!shut.delete(k)) shut.add(k); app.tree(); },
   foldmore: d => app.sheet(`<h2>${esc(d.v)}</h2>${item('newfile', d.v, 'New file here')}${item('newdir', d.v, 'New folder here')}${item('dren', d.v, 'Rename')}${item('dmove', d.v, 'Move')}${within(B, d.v).length < B.files.length ? item('ddel', d.v, 'Delete', '', true) : ''}`),
-  newfile: d => { const at = d.v ?? dirOf(code.file().name), ext = code.lang().ext; app.ask(`New file${where(at)}`, `new${ext}`, 'Add', t => { const n = named(at, t, null, ext); if (!n) return; keep(B); B.files.push({ name: n, text: langOf(n).file(base(n).replace(/\.\w+$/, '').replace(/\W/g, '_')) }); touch(); close(); code.open(B.files.length - 1); app.check(true); }); },
+  newfile: d => { const at = d.v ?? dirOf(code.file().name), ext = code.lang().ext; app.ask(`New file${where(at)}`, `new${ext}`, 'Add', t => { const n = named(at, t, null, ext); if (!n) return; keep(B); B.files.push({ name: n, text: isData(n) ? '' : langOf(n).file(base(n).replace(/\.\w+$/, '').replace(/\W/g, '_')) }); touch(); close(); code.open(B.files.length - 1); app.check(true); }); },
   newdir: d => app.ask(`New folder${where(d.v)}`, '', 'Add', t => { const n = named(d.v, t); if (!n) return; keep(B); (B.dirs ||= []).push(n); shut.delete(key(d.v)); touch(); app.tree(); }),
   fren: d => { const f = B.files[d.v]; app.ask('Rename the file', base(f.name), 'Rename', t => { const n = named(dirOf(f.name), t, f, langOf(f.name).ext), open = code.file(); if (!n) return; keep(B); f.name = n; changed(open); }); },
   dren: d => app.ask('Rename the folder', base(d.v), 'Rename', t => { const n = named(dirOf(d.v), t, d.v), open = code.file(); if (!n) return; moveDir(B, d.v, n); changed(open); }),

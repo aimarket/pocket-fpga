@@ -1,6 +1,6 @@
 // The code: the project's files, an editor made of coloured lines under a clear text area, keys made for the file's language (languages/).
 import { $, B, R, S, app, buzz, esc, touch } from './state.js';
-import { langOf } from '../languages/index.js';
+import { isData, langOf } from '../languages/index.js';
 import { peek } from './bench.js';
 import { label } from './paths.js';
 const src = $('#src'), LH = 24;
@@ -37,7 +37,7 @@ function fixOf(d) {
   if (!d || !/expected ';'/.test(d.message)) return null; const f = B.files.find(x => x.name === d.file), of = f && langOf(f.name); if (!of?.whole) return null; const ls = f.text.split('\n');
   for (let i = d.line - 1; i >= Math.max(0, d.line - 6); i--) { const t = bare(of, ls[i]).trimEnd(); if (i === d.line - 1 && !/after/.test(d.message)) continue; if (t.trim()) return of.whole.test(t) ? null : { i, file: f }; } return null;
 }
-export function fix() { const x = fixOf(errors()[0]); if (!x) return; const n = B.files.indexOf(x.file); if (n !== cur) open(n); remember(); const ls = src.value.split('\n'); ls[x.i] = ls[x.i].replace(new RegExp(`(\\s*${lang().comment.source})?$`), m => `;${m}`); src.value = ls.join('\n'); edited(); buzz(10); }
+export function fix() { const d = errors()[0], x = fixOf(d); if (!x) return; B.diags = B.diags.filter(o => o !== d); const n = B.files.indexOf(x.file); if (n !== cur) open(n); remember(); const ls = src.value.split('\n'); ls[x.i] = ls[x.i].replace(new RegExp(`(\\s*${lang().comment.source})?$`), m => `;${m}`); src.value = ls.join('\n'); edited(); buzz(10); }
 export function chromeCode() {
   const d = errors()[0], bar = $('#errbar'), x = fixOf(d), line = x ? x.i + 1 : d?.line, here = d?.file === file().name; bar.hidden = !d || (typing && here && Math.abs(caretLine() - line + 1) <= 1);
   if (d) bar.innerHTML = `<span>${here ? '' : `${esc(label(B, d.file))}, `}Line ${line}: ${esc(x ? 'a ; is missing at the end' : d.message)}</span>${x ? '<button data-act="fix">Fix it</button>' : '<button data-act="problem">Show</button>'}`;
@@ -46,11 +46,11 @@ export function chromeCode() {
 export function problem() { const d = errors()[0] || errs()[0]; if (!d) { app.toast('No problems found'); return; } if (S.tab !== 'code') app.tab('code'); const n = B.files.findIndex(f => f.name === d.file); if (n >= 0 && n !== cur) open(n); toLine(d.line - 1); if (d.severity !== 'error') app.toast(d.message); }
 export const toLine = i => { $('#edwrap').scrollTop = Math.max(0, i * LH - 90); $('#edwrap').scrollLeft = 0; };
 /** Where a signal gets its value, or is read. */
-export function seeIn(name) { app.tab('code'); const at = (f, l, re) => f.text.split('\n').findIndex(q => re.test(bare(l, q)) && !l.declares.test(q)); for (const re of [l => l.given(name), () => new RegExp(`\\b${name}\\b`)]) for (const f of B.files) { const l = langOf(f.name), i = at(f, l, re(l)); if (i >= 0) { open(B.files.indexOf(f)); go = i; show(); toLine(i); return; } } }
+export function seeIn(name) { app.tab('code'); const at = (f, l, re) => f.text.split('\n').findIndex(q => re.test(bare(l, q)) && !l.declares.test(q)); for (const re of [l => l.given(name), () => new RegExp(`\\b${name}\\b`)]) for (const f of B.files) if (!isData(f.name)) { const l = langOf(f.name), i = at(f, l, re(l)); if (i >= 0) { open(B.files.indexOf(f)); go = i; show(); toLine(i); return; } } }
 /** A port added at the end of the top module's list. */
 export function addPort(dir) {
   const base = dir === 'output' ? 'out' : 'in';
-  for (const f of B.files) { let n = 0; while (new RegExp(`\\b${base}${n}\\b`).test(f.text)) n++; const name = `${base}${n}`, t = langOf(f.name).port(f.text, B.top || 'top', dir, name, !B.ports.length); if (t) { f.text = t; touch(); app.toast(`${name} added to the code`); return name; } }
+  for (const f of B.files) if (!isData(f.name)) { let n = 0; while (new RegExp(`\\b${base}${n}\\b`).test(f.text)) n++; const name = `${base}${n}`, t = langOf(f.name).port(f.text, B.top || 'top', dir, name, !B.ports.length); if (t) { f.text = t; touch(); app.toast(`${name} added to the code`); return name; } }
   app.toast('Write a module first'); return null;
 }
 
@@ -70,7 +70,7 @@ const word = () => (/[$`]?[A-Za-z_]\w*$/.exec(src.value.slice(0, src.selectionSt
 let shown = '';
 function suggest() {
   const el = $('#sg'); if (!el) return; const w = word(), of = lang(); let h = of.snippets.map(([l], i) => `<button data-snip="${i}">${esc(l)}</button>`).join('');
-  if (w) { const seen = {}; for (const f of B.files) for (const x of bare(langOf(f.name), f.text).match(/\b[A-Za-z_]\w*\b/g) || []) if (!own(of, x)) seen[x] = (seen[x] || 0) + 1; const ids = Object.keys(seen).filter(x => x !== w || seen[x] > 1).sort((a, b) => seen[b] - seen[a]), m = [...new Set([...ids, ...of.words, ...of.system])].filter(x => x !== w && x.toLowerCase().startsWith(w.toLowerCase())).slice(0, 8); if (m.length) h = m.map(x => `<button data-word="${esc(x)}">${esc(x)}</button>`).join(''); }
+  if (w) { const seen = {}; for (const f of B.files) if (!isData(f.name)) for (const x of bare(langOf(f.name), f.text).match(/\b[A-Za-z_]\w*\b/g) || []) if (!own(of, x)) seen[x] = (seen[x] || 0) + 1; const ids = Object.keys(seen).filter(x => x !== w || seen[x] > 1).sort((a, b) => seen[b] - seen[a]), m = [...new Set([...ids, ...of.words, ...of.system])].filter(x => x !== w && x.toLowerCase().startsWith(w.toLowerCase())).slice(0, 8); if (m.length) h = m.map(x => `<button data-word="${esc(x)}">${esc(x)}</button>`).join(''); }
   if (h !== shown || !el.firstChild) { el.innerHTML = h; el.scrollLeft = 0; shown = h; }
 }
 const bk = '<svg viewBox="0 0 24 24"><path d="M9 5h11v14H9l-6-7zM12 9l5 6M17 9l-5 6"/></svg>';

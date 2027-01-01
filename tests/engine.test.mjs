@@ -1,4 +1,4 @@
-import test from 'node:test'; import assert from 'node:assert/strict'; import fs from 'node:fs';
+import { check } from '../engine/compile.js'; import test from 'node:test'; import assert from 'node:assert/strict'; import fs from 'node:fs';
 import { bench } from './lib.mjs';
 const src = n => fs.readFileSync(new URL(n, import.meta.url), 'utf8');
 
@@ -87,3 +87,4 @@ test('a PLL runs at its rate; what cannot run says why', async () => {
   assert.deepEqual(r.check.diags, []); r.run(20); const w = r.waves(r.cycle - 10, r.cycle), n = w.rows.find(x => x.name === 'n').e.filter((_, i) => i & 1); assert.ok(n.slice(1).every((v, i) => v - n[i] === 4), n.join()); const t = r.jump('q', 0, 1); assert.ok(Math.abs(t - 2500) < 20, t);
   await assert.rejects(bench('module top(input clk, output q); wire k; OSC u(.OSCOUT(k)); assign q = k; endmodule'), /no model of OSC/);
 });
+test('a module named in capitals is a top like another', () => { const c = check([{ name: 'TOP.v', text: 'module TOP(input A, output Y); Inv u(.A(A), .Y(Y)); endmodule\nmodule Inv(input A, output Y); assign Y = ~A; endmodule\n' }]); assert.deepEqual([c.top, c.ports.map(p => p.name), c.tops.map(t => t.name), c.diags], ['TOP', ['A', 'Y'], ['TOP'], []]); });
